@@ -4,6 +4,7 @@ import { $getSelection, $isRangeSelection } from 'lexical';
 import { Baseline, Highlighter, Minus, Plus } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import Hint from '@/components/Hint';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 const DEFAULT_FONT_SIZE = 15; // matches .editor-input
@@ -60,26 +61,31 @@ export default function TextStyleControls() {
   return (
     <>
       <div className="flex items-center">
-        <button className="toolbar-item" aria-label="Decrease font size" title="Decrease font size" onClick={() => applyFontSize(currentSize - 1)}>
-          <Minus className="toolbar-icon" />
-        </button>
-        <input
-          value={fontSize}
-          onChange={(e) => setFontSize(e.target.value.replace(/\D/g, ''))}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              applyFontSize(parseInt(fontSize, 10));
-              editor.focus();
-            }
-          }}
-          aria-label="Font size"
-          title="Font size"
-          className="font-size-input"
-        />
-        <button className="toolbar-item spaced" aria-label="Increase font size" title="Increase font size" onClick={() => applyFontSize(currentSize + 1)}>
-          <Plus className="toolbar-icon" />
-        </button>
+        <Hint label="Decrease font size">
+          <button className="toolbar-item" aria-label="Decrease font size" onClick={() => applyFontSize(currentSize - 1)}>
+            <Minus className="toolbar-icon" />
+          </button>
+        </Hint>
+        <Hint label="Font size">
+          <input
+            value={fontSize}
+            onChange={(e) => setFontSize(e.target.value.replace(/\D/g, ''))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                applyFontSize(parseInt(fontSize, 10));
+                editor.focus();
+              }
+            }}
+            aria-label="Font size"
+            className="font-size-input"
+          />
+        </Hint>
+        <Hint label="Increase font size">
+          <button className="toolbar-item spaced" aria-label="Increase font size" onClick={() => applyFontSize(currentSize + 1)}>
+            <Plus className="toolbar-icon" />
+          </button>
+        </Hint>
       </div>
 
       <ColorPicker
@@ -118,12 +124,14 @@ function ColorPicker({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button className="toolbar-item spaced flex-col items-center" aria-label={label} title={label}>
-          {icon}
-          <span className="mt-0.5 h-[3px] w-[18px] rounded-sm" style={{ backgroundColor: value || 'transparent' }} />
-        </button>
-      </PopoverTrigger>
+      <Hint label={label}>
+        <PopoverTrigger asChild>
+          <button className="toolbar-item spaced flex-col items-center" aria-label={label}>
+            {icon}
+            <span className="mt-0.5 h-[3px] w-[18px] rounded-sm" style={{ backgroundColor: value || 'transparent' }} />
+          </button>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent align="start" className="w-auto border-dark-400 bg-dark-200 p-3 text-white">
         <p className="mb-2 text-xs text-blue-100">{label}</p>
         <div className="grid grid-cols-5 gap-1.5">

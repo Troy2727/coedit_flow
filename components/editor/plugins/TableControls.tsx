@@ -12,6 +12,7 @@ import { $getSelection, $isRangeSelection } from 'lexical';
 import { Table } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import Hint from '@/components/Hint';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 export default function TableControls() {
@@ -55,11 +56,13 @@ export default function TableControls() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button className={'toolbar-item spaced ' + (inTable ? 'active' : '')} aria-label="Table" title="Table">
-          <Table className="toolbar-icon" />
-        </button>
-      </PopoverTrigger>
+      <Hint label="Table">
+        <PopoverTrigger asChild>
+          <button className={'toolbar-item spaced ' + (inTable ? 'active' : '')} aria-label="Table">
+            <Table className="toolbar-icon" />
+          </button>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent align="start" className="flex w-48 flex-col border-dark-400 bg-dark-200 p-1 text-sm text-white">
         {inTable ? (
           actions.map(([label, action]) => (

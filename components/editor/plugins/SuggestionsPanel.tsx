@@ -55,7 +55,6 @@ export default function SuggestionsPanel({ canResolve }: { canResolve: boolean }
                     onClick={() => resolve(suggestion.id, true)}
                     className="flex items-center gap-1 rounded-md bg-green-600/80 px-2 py-1 text-xs text-white hover:bg-green-600"
                     aria-label="Accept suggestion"
-                    title="Accept suggestion"
                   >
                     <Check className="size-3.5" /> Accept
                   </button>
@@ -63,7 +62,6 @@ export default function SuggestionsPanel({ canResolve }: { canResolve: boolean }
                     onClick={() => resolve(suggestion.id, false)}
                     className="flex items-center gap-1 rounded-md bg-dark-400 px-2 py-1 text-xs text-white hover:bg-dark-500"
                     aria-label="Reject suggestion"
-                    title="Reject suggestion"
                   >
                     <X className="size-3.5" /> Reject
                   </button>

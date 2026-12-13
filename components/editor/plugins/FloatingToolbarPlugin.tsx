@@ -8,6 +8,8 @@ import { MessageSquarePlus } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import Hint from '@/components/Hint';
+
 const EDGE_PADDING = 20;
 
 /**
@@ -60,9 +62,11 @@ function CommentButton({ range, onOpened }: { range: Range; onOpened: () => void
   return createPortal(
     <div ref={refs.setFloating} style={{ ...floatingStyles, minWidth: 'max-content' }}>
       <div className="floating-toolbar">
-        <button type="button" className="floating-toolbar-btn" aria-label="Comment" title="Comment" onClick={openComposer}>
-          <MessageSquarePlus className="size-6" />
-        </button>
+        <Hint label="Comment">
+          <button type="button" className="floating-toolbar-btn" aria-label="Comment" onClick={openComposer}>
+            <MessageSquarePlus className="size-6" />
+          </button>
+        </Hint>
       </div>
     </div>,
     document.body,

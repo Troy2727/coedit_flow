@@ -5,6 +5,7 @@ import { $insertNodes } from 'lexical';
 import { ImageIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import Hint from '@/components/Hint';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { $createImageNode, isSafeImageSrc } from '../nodes/ImageNode';
 
@@ -64,11 +65,13 @@ export default function ImageButton() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button className="toolbar-item spaced" aria-label="Insert image" title="Insert image">
-          <ImageIcon className="toolbar-icon" />
-        </button>
-      </PopoverTrigger>
+      <Hint label="Insert image">
+        <PopoverTrigger asChild>
+          <button className="toolbar-item spaced" aria-label="Insert image">
+            <ImageIcon className="toolbar-icon" />
+          </button>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent align="start" className="w-80 border-dark-400 bg-dark-200 p-3 text-white">
         <form
           onSubmit={(e) => {

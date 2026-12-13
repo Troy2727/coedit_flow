@@ -32,6 +32,7 @@ import { History } from 'lucide-react';
 import { useState } from 'react';
 import Comments from '../Comments';
 import { DeleteModal } from '../DeleteModal';
+import Hint from '../Hint';
 import Loader from '../Loader';
 import VersionHistory from '../VersionHistory';
 import { MARKDOWN_TRANSFORMERS } from './markdownTransformers';
@@ -95,16 +96,17 @@ export function Editor({ roomId, currentUserType, isCreator, title }: EditorProp
             <WordCount />
             <ExportMenu title={title} />
             {canEdit && (
-              <button
-                type="button"
-                onClick={() => setHistoryOpen(true)}
-                className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-blue-100 hover:bg-dark-300"
-                aria-label="Version history"
-                title="Version history"
-              >
-                <History className="size-5" />
-                <span className="hidden md:inline">History</span>
-              </button>
+              <Hint label="Version history">
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(true)}
+                  className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-blue-100 hover:bg-dark-300"
+                  aria-label="Version history"
+                >
+                  <History className="size-5" />
+                  <span className="hidden md:inline">History</span>
+                </button>
+              </Hint>
             )}
             {isCreator && <DeleteModal roomId={roomId} />}
           </div>
