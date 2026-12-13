@@ -293,28 +293,28 @@ func TestReconnectingLosesAndRepeatsNothing(t *testing.T) {
 			h := &harness{t: t, http: h.http}
 			rng := rand.New(rand.NewPCG(uint64(r), 1))
 			var seqs []int64
-			drops := 0
 			for len(seqs) < total {
-				p, missed, ready := h.join(fmt.Sprint("r", r), RoleViewer, int64(len(seqs)))
-				for _, m := range missed {
-					seqs = append(seqs, m.Seq)
-				}
-				if ready.Seq != int64(len(seqs)) {
-					t.Fatalf("ready at %d after %d changes", ready.Seq, len(seqs))
-				}
+				p := h.dial()
+				p.send(map[string]any{"type": "hello", "token": pass(claims(fmt.Sprint("r", r), RoleViewer)), "lastSeq": len(seqs)})
+				// Never more than 29 messages, so everyone reconnects often, even in the middle of catching up
 				for range rng.IntN(30) {
 					if len(seqs) == total {
 						break
 					}
-					seqs = append(seqs, p.expect("update").Seq)
+					switch m := p.next(); m.Type {
+					case "update":
+						seqs = append(seqs, m.Seq)
+					case "ready":
+						if m.Seq != int64(len(seqs)) {
+							t.Fatalf("ready at %d after %d changes", m.Seq, len(seqs))
+						}
+					default:
+						t.Fatalf("got %+v", m)
+					}
 				}
 				p.conn.CloseNow() // no goodbye, like a lost connection
-				drops++
 			}
 			checkNumbers(t, "reader", seqs, total)
-			if drops < 5 {
-				t.Errorf("only reconnected %d times, so this proved little", drops)
-			}
 		})
 	}
 }

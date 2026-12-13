@@ -20,6 +20,20 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
 
+  sync-server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sync-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: sync-server/go.mod
+          cache-dependency-path: sync-server/go.sum
+      - run: go vet ./...
+      - run: go test -race ./...
+
   e2e:
     # Pull requests only: the suite runs against the real Liveblocks project (free
     # tier), and a merge to main was already tested in its PR
