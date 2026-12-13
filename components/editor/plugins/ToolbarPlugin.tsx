@@ -46,6 +46,8 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+
+import Hint from '@/components/Hint';
 import ImageButton from './ImageButton';
 import LinkButton from './LinkButton';
 import SuggestEditButton from './SuggestEditButton';
@@ -104,17 +106,18 @@ function ToolButton({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      className={`toolbar-item spaced${active ? ' active' : ''}`}
-      aria-label={label}
-      aria-pressed={active}
-      title={title}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <Icon className="toolbar-icon" />
-    </button>
+    <Hint label={title}>
+      <button
+        type="button"
+        className={`toolbar-item spaced${active ? ' active' : ''}`}
+        aria-label={label}
+        aria-pressed={active}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        <Icon className="toolbar-icon" />
+      </button>
+    </Hint>
   );
 }
 

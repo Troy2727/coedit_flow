@@ -167,7 +167,14 @@ test.describe('editor formatting', () => {
     expect(count).toBeGreaterThan(15);
 
     for (let i = 0; i < count; i++) {
-      await expect(buttons.nth(i)).toHaveAttribute('title', /\S/);
+      const button = buttons.nth(i);
+      // A hint can miss a mouse that lands and stops dead, so keep moving until this button's own hint shows
+      await expect(async () => {
+        await button.hover();
+        const box = (await button.boundingBox())!;
+        await page.mouse.move(box.x + 4, box.y + 4, { steps: 4 });
+        await expect(button).toHaveAccessibleDescription(/\S/, { timeout: 1_000 });
+      }).toPass({ timeout: 15_000 });
     }
   });
 });

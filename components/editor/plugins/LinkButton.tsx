@@ -12,6 +12,7 @@ import {
 import { Link2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import Hint from '@/components/Hint';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { normalizeUrl, validateUrl } from '../url';
 
@@ -87,15 +88,16 @@ export default function LinkButton() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          className={'toolbar-item spaced ' + (linkUrl !== null ? 'active' : '')}
-          aria-label="Insert link (Ctrl+K)"
-          title="Insert link (Ctrl+K)"
-        >
-          <Link2 className="toolbar-icon" />
-        </button>
-      </PopoverTrigger>
+      <Hint label="Insert link (Ctrl+K)">
+        <PopoverTrigger asChild>
+          <button
+            className={'toolbar-item spaced ' + (linkUrl !== null ? 'active' : '')}
+            aria-label="Insert link (Ctrl+K)"
+          >
+            <Link2 className="toolbar-icon" />
+          </button>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent align="start" className="w-80 border-dark-400 bg-dark-200 p-3 text-white">
         <form
           onSubmit={(e) => {

@@ -3,6 +3,7 @@ import { useSelf } from '@liveblocks/react/suspense';
 import { FilePenLine } from 'lucide-react';
 import { useState } from 'react';
 
+import Hint from '@/components/Hint';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { $suggestEdit, type SuggestEditResult } from '../suggestions';
 
@@ -43,11 +44,13 @@ export default function SuggestEditButton() {
         if (!next) setError('');
       }}
     >
-      <PopoverTrigger asChild>
-        <button className="toolbar-item spaced" aria-label="Suggest edit" title="Suggest edit">
-          <FilePenLine className="toolbar-icon" />
-        </button>
-      </PopoverTrigger>
+      <Hint label="Suggest edit">
+        <PopoverTrigger asChild>
+          <button className="toolbar-item spaced" aria-label="Suggest edit">
+            <FilePenLine className="toolbar-icon" />
+          </button>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent align="start" className="w-80 border-dark-400 bg-dark-200 p-3 text-white">
         <form
           onSubmit={(e) => {

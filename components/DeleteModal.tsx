@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { deleteDocument } from '@/lib/actions/room.actions';
+import Hint from './Hint';
 import { Button } from './ui/button';
 
 /** Trash button with a confirmation dialog. Only the owner sees it; the server checks again. */
@@ -29,12 +30,14 @@ export function DeleteModal({ roomId }: DeleteModalProps) {
 
   return (
     <Dialog>
-      <DialogTrigger asChild>
-        <Button className="min-w-9 rounded-xl bg-transparent p-2 transition-all" title="Delete document">
-          {/* The e2e tests find this trigger by the image's alt text. */}
-          <Image src="/assets/icons/delete.svg" alt="delete" width={20} height={20} className="mt-1" />
-        </Button>
-      </DialogTrigger>
+      <Hint label="Delete document">
+        <DialogTrigger asChild>
+          <Button className="min-w-9 rounded-xl bg-transparent p-2 transition-all">
+            {/* The e2e tests find this trigger by the image's alt text. */}
+            <Image src="/assets/icons/delete.svg" alt="delete" width={20} height={20} className="mt-1" />
+          </Button>
+        </DialogTrigger>
+      </Hint>
       <DialogContent className="shad-dialog">
         <DialogHeader>
           <span className="mb-4 flex size-12 items-center justify-center rounded-full bg-red-500/15">

@@ -2,6 +2,7 @@
 
 import { useUser } from '@clerk/nextjs';
 import { ClientSideSuspense, LiveblocksProvider } from '@liveblocks/react/suspense';
+import { TooltipProvider } from '@radix-ui/react-tooltip';
 import type { ReactNode } from 'react';
 import Loader from '@/components/Loader';
 import { getClerkUsers, getDocumentUsers } from '@/lib/actions/user.actions';
@@ -19,7 +20,9 @@ export default function Provider({ children }: { children: ReactNode }) {
         (await getDocumentUsers({ roomId, currentUser: myEmail, text })) ?? []
       }
     >
-      <ClientSideSuspense fallback={<Loader />}>{children}</ClientSideSuspense>
+      <TooltipProvider delayDuration={400}>
+        <ClientSideSuspense fallback={<Loader />}>{children}</ClientSideSuspense>
+      </TooltipProvider>
     </LiveblocksProvider>
   );
 }
