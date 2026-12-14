@@ -32,9 +32,9 @@ test('older documents are still found when there are many newer ones', async ({ 
   await createDocument(page);
   const title = `Oldest ${Date.now()}`;
   await renameDocument(page, title);
-  // Liveblocks lists 20 documents at a time, so now the oldest one is on the second page
-  const tabs = await Promise.all([1, 2, 3, 4, 5].map(() => page.context().newPage()));
-  for (let i = 0; i < 4; i++) await Promise.all(tabs.map((tab) => createDocument(tab)));
+  // Liveblocks lists 20 documents at a time, so now the oldest one is on the second page.
+  // One after the other: each takes about 10 requests to Clerk, whose test keys allow 100 in 10 seconds.
+  for (let i = 0; i < 20; i++) await createDocument(page);
 
   await page.goto(`/?q=${encodeURIComponent(title)}`);
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
