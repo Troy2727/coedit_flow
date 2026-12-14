@@ -8,13 +8,13 @@ test.use({ user: OWNER });
 
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Code' });
 
-/** The code on screen, without the names on other people's cursors. */
+/** The code on screen, without the names on other people's cursors and without suggested code. */
 const codeOn = (page: Page) =>
   page.locator('.cm-line').evaluateAll((lines) =>
     lines
       .map((line) => {
         const copy = line.cloneNode(true) as HTMLElement;
-        copy.querySelectorAll('.cm-person, .cm-placeholder').forEach((extra) => extra.remove());
+        copy.querySelectorAll('.cm-person, .cm-placeholder, .cm-suggested-new').forEach((extra) => extra.remove());
         return copy.textContent;
       })
       .join('\n'),
@@ -150,6 +150,81 @@ test('the owner turns the join link off, and old links stay dead', async ({ page
   await expect(dead).toBeVisible();
   await guest.goto(newLink);
   await join(guest, 'Theo');
+});
+
+/** Suggests other code for the first line. */
+async function suggestForLine(page: Page, code: string) {
+  await editor(page).press('ControlOrMeta+Home');
+  await editor(page).press('Shift+End');
+  await page.getByRole('button', { name: 'Suggest edit' }).click();
+  await page.getByLabel('Your suggestion').fill(code);
+  await page.getByRole('button', { name: 'Suggest', exact: true }).click();
+}
+
+test('a guest suggests a change, and only the host can accept or reject it', async ({ page, browser }) => {
+  await startSession(page);
+  const guest = await openAsGuest(browser, await getJoinLink(page));
+  await join(guest, 'Theo');
+  await editor(page).pressSequentially('let a = 1');
+  await expect.poll(() => codeOn(guest)).toBe('let a = 1');
+  const list = (person: Page) => person.getByRole('region', { name: 'Suggestions' });
+  const accept = page.getByRole('button', { name: 'Accept suggestion' });
+
+  // It waits next to the code, and the guest can take it back but not accept it
+  await suggestForLine(guest, 'let a = 2');
+  await expect(list(page)).toContainText('Theo');
+  await expect(page.locator('.cm-suggested-old')).toHaveText('let a = 1');
+  await expect(page.locator('.cm-suggested-new')).toHaveText('let a = 2');
+  expect(await codeOn(page)).toBe('let a = 1');
+  await expect(list(guest)).toContainText('Waiting for the host');
+  await expect(guest.getByRole('button', { name: /Accept|Reject/ })).toHaveCount(0);
+  await guest.getByRole('button', { name: 'Take back' }).click();
+  await expect(list(page)).toHaveCount(0);
+
+  // Rejecting leaves the code alone
+  await suggestForLine(guest, 'let a = 3');
+  await page.getByRole('button', { name: 'Reject suggestion' }).click();
+  await expect(list(guest)).toHaveCount(0);
+  expect(await codeOn(guest)).toBe('let a = 1');
+
+  // Accepting changes it, and one undo brings back the code and the suggestion for both
+  await suggestForLine(guest, 'let a = 4');
+  await accept.click();
+  await expect.poll(() => codeOn(guest)).toBe('let a = 4');
+  await expect(list(guest)).toHaveCount(0);
+  await editor(page).press('ControlOrMeta+z');
+  await expect.poll(() => codeOn(guest)).toBe('let a = 1');
+  await expect(list(guest)).toContainText('let a = 4');
+  await expect(list(guest)).not.toContainText('no longer fits');
+
+  // While the same code is different, it no longer fits
+  await editor(page).press('ControlOrMeta+Home');
+  await editor(page).press('ArrowRight');
+  await editor(page).press('x');
+  await expect(list(page)).toContainText('no longer fits');
+  await expect(accept).toBeDisabled();
+  await editor(page).press('Backspace');
+  await accept.click();
+  await expect.poll(() => codeOn(guest)).toBe('let a = 4');
+
+  // The replay tells the story, and the accepted code is the guest's work
+  await endSession(page);
+  await expect(page.getByRole('button', { name: /Theo suggests a change/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Olivia rejects Theo's change/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Olivia accepts Theo's change/ }).first()).toBeVisible();
+  await page.getByRole('button', { name: /Session ends/ }).click();
+  await expect(page.getByRole('list', { name: 'People' }).getByRole('button', { name: /Theo/ })).toContainText('100%');
+});
+
+test('on a phone, suggestions open from a button', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await startSession(page);
+  await editor(page).pressSequentially('one');
+  await suggestForLine(page, 'two');
+  await page.getByRole('button', { name: 'Suggestions (1)' }).click();
+  await page.getByRole('button', { name: 'Accept suggestion' }).click();
+  await expect.poll(() => codeOn(page)).toBe('two');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('ending a session opens the replay for everyone', async ({ page, browser }) => {

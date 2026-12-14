@@ -2,6 +2,7 @@ import { ChangeSet, Text } from '@codemirror/state';
 import * as Y from 'yjs';
 import { fromBase64, type GetPass } from './codeConnection';
 import type { Host } from './codeSessions';
+import { readSuggestion, suggestionsIn } from './codeSuggestions';
 import { getCursorColor, lightColors, pickColor } from './utils';
 
 /** Someone who wrote code in the session. `light` is their color for text and thin lines. */
@@ -20,6 +21,8 @@ export type Frame = {
   size: number;
   /** How many lines came in at once, if that was more than typing. */
   block: number;
+  /** The host accepted a suggestion. The change counts as work of whoever suggested it. */
+  accepted: boolean;
   code: Text;
   /** The code again, with each character replaced by its author's letter. */
   authors: Text;
@@ -87,10 +90,13 @@ export function buildReplay(changes: SavedChange[], endedAt: number, host: Host)
   const people: Person[] = [];
   const places = new Map<string, number>(); // in `people`, by id
   const frames: Frame[] = [
-    { at: 0, person: 0, follow: 0, changes: ChangeSet.empty(0), size: 0, block: 0, code: Text.empty, authors: Text.empty, cursors: [] },
+    { at: 0, person: 0, follow: 0, changes: ChangeSet.empty(0), size: 0, block: 0, accepted: false, code: Text.empty, authors: Text.empty, cursors: [] },
   ];
   const stops = [0];
   const typing: { stop: number; at: number; finished: boolean }[] = []; // by person
+  const suggestions = suggestionsIn(doc);
+  const suggesters = new Map<string, SavedChange>(); // the change that made each suggestion, by its id
+  const news: { change: SavedChange; text: string }[] = []; // about suggestions
   let start = 0;
   let change: SavedChange;
 
@@ -108,9 +114,36 @@ export function buildReplay(changes: SavedChange[], endedAt: number, host: Host)
     return place;
   }
 
-  text.observe(({ delta }) => {
+  suggestions.observe(({ keysChanged }) => {
+    keysChanged.forEach((id) => {
+      const status = readSuggestion(doc, id)?.status;
+      const maker = suggesters.get(id);
+      if (!status) return;
+      const name = people[whoIs(change)].name;
+      if (!maker) {
+        suggesters.set(id, change);
+        if (status === 'open') news.push({ change, text: `${name} suggests a change` });
+        return;
+      }
+      const whose = maker.user === change.user ? 'their own' : `${maker.name}'s`;
+      if (status === 'accepted') news.push({ change, text: `${name} accepts ${whose} change` });
+      if (status === 'rejected') news.push({ change, text: `${name} rejects ${whose} change` });
+      if (status === 'withdrawn') news.push({ change, text: `${name} takes a suggestion back` });
+      if (status === 'open') news.push({ change, text: `${name} reopens ${whose} suggestion` });
+    });
+  });
+
+  /** The change that made the suggestion which this transaction accepts, if it does. */
+  function acceptedIn(transaction: Y.Transaction): SavedChange | undefined {
+    const ids = Array.from(transaction.changed.get(suggestions as Y.AbstractType<any>) ?? []);
+    const id = ids.find((one) => one !== null && suggesters.has(one) && readSuggestion(doc, one)?.status === 'accepted');
+    return id ? suggesters.get(id) : undefined;
+  }
+
+  text.observe(({ delta }, transaction) => {
     const before = frames[frames.length - 1];
-    const person = whoIs(change);
+    const suggested = acceptedIn(transaction);
+    const person = whoIs(suggested ?? change);
     const letter = String.fromCharCode(FIRST_LETTER + person);
 
     const codeEdits = [];
@@ -148,13 +181,14 @@ export function buildReplay(changes: SavedChange[], endedAt: number, host: Host)
       follow: at - typing[before.follow]?.at < 2000 ? before.follow : person,
       changes: set,
       size,
-      block: added.replace(/\s/g, '').length >= 20 ? added.trim().split('\n').length : 0,
+      block: !suggested && added.replace(/\s/g, '').length >= 20 ? added.trim().split('\n').length : 0,
+      accepted: Boolean(suggested),
       code: set.apply(before.code),
       authors: ChangeSet.of(authorEdits, before.authors.length).apply(before.authors),
       cursors,
     });
 
-    const isTyping = size <= 2;
+    const isTyping = size <= 2 && !suggested;
     const last = typing[person];
     const stop = last && isTyping && !last.finished && at - last.at < 700 ? last.stop : stops.length;
     stops[stop] = at;
@@ -179,13 +213,19 @@ export function buildReplay(changes: SavedChange[], endedAt: number, host: Host)
     shortTimes.push(shortTimes[i - 1] + (gap > QUIET ? SKIPPED_QUIET : gap));
   }
 
+  const suggestionMoments = news.map(({ change, text }) => ({
+    at: Math.min(Math.max(change.at - start, 0), end - 1),
+    text,
+    color: people[whoIs(change)].light,
+  }));
+
   return {
     people,
     frames,
     times,
     shortTimes,
     stops: stops.sort((a, b) => a - b),
-    moments: findMoments(people, frames, times),
+    moments: [...findMoments(people, frames, times), ...suggestionMoments].sort((a, b) => a.at - b.at),
     language: settings.get('language'),
   };
 }
@@ -201,8 +241,11 @@ function findMoments(people: Person[], frames: Frame[], times: number[]): Moment
   const lastTyped: number[] = []; // by person
   let togetherUntil = 0;
   for (let i = 1; i < frames.length; i++) {
-    const { at, person, block } = frames[i];
+    const { at, person, block, accepted } = frames[i];
     const { name, light } = people[person];
+    const quiet = times[i + 1] - at;
+    if (quiet > 55_000) moments.push({ at: at + 1, text: `Quiet for ${inWords(quiet)}` });
+    if (accepted) continue; // nobody typed this now
     if (block) {
       moments.push({ at, text: `${name} adds ${count(block, 'line')} at once`, color: light, isBlock: true });
     } else if (lastTyped[person] === undefined) {
@@ -214,8 +257,6 @@ function findMoments(people: Person[], frames: Frame[], times: number[]): Moment
       togetherUntil = at + 15_000;
     }
     lastTyped[person] = at;
-    const quiet = times[i + 1] - at;
-    if (quiet > 55_000) moments.push({ at: at + 1, text: `Quiet for ${inWords(quiet)}` });
   }
   moments.push({ at: times[times.length - 1], text: 'Session ends' });
   return moments;
