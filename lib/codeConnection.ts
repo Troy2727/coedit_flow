@@ -64,6 +64,16 @@ export function passRequester(roomId: string, visitor?: Guest | Watcher) {
   };
 }
 
+/** Where a cursor is in the editor. Null if it points at text we don't have yet, or at nonsense. */
+export function cursorIndex(text: Y.Text, position: unknown): number | null {
+  try {
+    const at = Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(position), text.doc!);
+    return at?.type === text ? at.index : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Presence comes straight from other people's browsers, and the color ends up in a style attribute. */
 function cleanPresence(state: any) {
   if (!state?.user) return null;

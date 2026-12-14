@@ -29,6 +29,11 @@ const look = EditorView.theme(
     '.cm-person-at-end span': { left: '8px', bottom: '3px', borderRadius: '5px' },
     '.cm-person:hover span': { animation: 'none' },
     '@keyframes person-name': { '0%, 94%': { opacity: '1' }, '100%': { opacity: '0' } },
+
+    // Suggestions (see suggestionMarks.ts)
+    '.cm-suggested-old': { backgroundColor: 'rgb(239 68 68 / 0.22)', textDecoration: 'line-through', textDecorationColor: '#fca5a5' },
+    '.cm-suggested-new': { display: 'inline-block', verticalAlign: 'top', whiteSpace: 'pre', textDecoration: 'none', color: '#86efac', backgroundColor: 'rgb(34 197 94 / 0.18)' },
+    '.cm-suggested-below': { display: 'block', width: 'fit-content' },
   },
   { dark: true },
 );

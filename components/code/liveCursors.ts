@@ -2,21 +2,11 @@ import { Annotation, type Range } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view';
 import type { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import type { Participant } from '@/lib/codeConnection';
+import { cursorIndex, type Participant } from '@/lib/codeConnection';
 
 // y-codemirror.next can draw other people's cursors too, but it only shows their names on hover.
 
 type Cursor = { anchor: unknown; head: unknown };
-
-/** Where a cursor is in the editor. Null if it points at text we don't have yet, or at nonsense. */
-export function cursorIndex(text: Y.Text, position: unknown): number | null {
-  try {
-    const at = Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(position), text.doc!);
-    return at?.type === text ? at.index : null;
-  } catch {
-    return null;
-  }
-}
 
 /** A colored line with a name that fades when its owner stops moving. `style` can change when the name shows. */
 export class PersonCursor extends WidgetType {

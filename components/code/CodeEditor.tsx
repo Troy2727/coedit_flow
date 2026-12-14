@@ -10,22 +10,26 @@ import { toast } from 'sonner';
 import { yCollab, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { CodeConnection, CodeState, Participant } from '@/lib/codeConnection';
+import { cursorIndex, type CodeConnection, type CodeState, type Participant } from '@/lib/codeConnection';
 import type { Host } from '@/lib/codeSessions';
+import { closeSuggestion, MAX_SUGGESTION, sharePlaces, suggest, suggestionsIn, type OpenSuggestion } from '@/lib/codeSuggestions';
 import { cn } from '@/lib/utils';
 import Avatar from '../Avatar';
 import Hint from '../Hint';
 import { editorTheme } from './editorTheme';
 import { asLanguage, languages } from './languages';
-import { cursorIndex, liveCursors } from './liveCursors';
+import { liveCursors } from './liveCursors';
+import { suggestionMarks } from './suggestionMarks';
+import { SuggestButton, SuggestionList, SuggestionsButton, useSuggestions } from './Suggestions';
 
 // The sync server refuses changes over 1 MiB
 const MAX_LENGTH = 100_000;
+const tooLong = () => void toast('That is too much code for one session.');
 
 const sizeLimit = EditorState.changeFilter.of((change) => {
   const { newDoc, startState } = change;
   const fits = newDoc.length <= MAX_LENGTH || newDoc.length <= startState.doc.length || Boolean(change.annotation(ySyncAnnotation));
-  if (!fits) toast('That is too much code for one session.');
+  if (!fits) tooLong();
   return fits;
 });
 
@@ -55,10 +59,12 @@ export default function CodeEditor({ connection, state, host }: { connection: Co
   const [language, setLanguage] = useLanguage(connection.doc);
   const { me, people } = state;
   const canEdit = state.role !== 'viewer' && !state.full;
+  const suggestions = useSuggestions(connection.doc);
 
   useEffect(() => {
     const text = connection.doc.getText('code');
-    history.current = new Y.UndoManager(text); // undoes only our own edits
+    history.current = new Y.UndoManager([text, suggestionsIn(connection.doc)]); // undoes only our own edits
+    history.current.on('stack-item-popped', () => sharePlaces(connection.doc));
     const view = new EditorView({
       parent: holder.current!,
       state: EditorState.create({
@@ -77,6 +83,7 @@ export default function CodeEditor({ connection, state, host }: { connection: Co
           keymap.of([...closeBracketsKeymap, ...yUndoManagerKeymap, ...defaultKeymap, indentWithTab]),
           yCollab(text, null, { undoManager: history.current }),
           liveCursors(text, connection.presence),
+          suggestionMarks(connection.doc),
           sizeLimit,
           editorTheme,
           EditorView.contentAttributes.of({ 'aria-label': 'Code', 'aria-describedby': 'code-keys' }),
@@ -103,6 +110,39 @@ export default function CodeEditor({ connection, state, host }: { connection: Co
     if (typeof index === 'number') editor.current?.dispatch({ effects: EditorView.scrollIntoView(index, { y: 'center' }) });
   }
 
+  function selected() {
+    const { state } = editor.current!;
+    const { from, to } = state.selection.main;
+    return { from, to, code: state.sliceDoc(from, to) };
+  }
+
+  function suggestEdit(after: string) {
+    const { from, to, code } = selected();
+    if (code.length > MAX_SUGGESTION) return 'Select a smaller piece of code.';
+    if (after === code) return code ? 'Change the code first.' : 'Type some code first.';
+    history.current?.stopCapturing(); // so it gets an undo of its own
+    suggest(connection.doc, { id: me, name: people.find((person) => person.id === me)?.name ?? 'Someone' }, from, to, after);
+    history.current?.stopCapturing();
+  }
+
+  const list = {
+    suggestions,
+    me,
+    isHost: state.role === 'owner',
+    canEdit,
+    onClose(id: string, status: 'accepted' | 'rejected' | 'withdrawn') {
+      const one = suggestions.find((suggestion) => suggestion.id === id);
+      const length = connection.doc.getText('code').length;
+      if (one && status === 'accepted' && length - one.before.length + one.after.length > MAX_LENGTH) return tooLong();
+      history.current?.stopCapturing();
+      closeSuggestion(connection.doc, id, status);
+      history.current?.stopCapturing();
+    },
+    onShow({ start }: OpenSuggestion) {
+      editor.current?.dispatch({ effects: EditorView.scrollIntoView(start, { y: 'center' }) });
+    },
+  };
+
   return (
     <section aria-label="Editor" className="flex min-h-0 flex-col bg-dark-200">
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:pl-5">
@@ -123,6 +163,8 @@ export default function CodeEditor({ connection, state, host }: { connection: Co
               ))}
             </SelectContent>
           </Select>
+          {canEdit && <SuggestButton getSelected={() => selected().code} onSuggest={suggestEdit} onDone={() => editor.current?.focus()} />}
+          <SuggestionsButton {...list} />
         </div>
 
         <ul aria-label="People here" className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none]">
@@ -144,13 +186,20 @@ export default function CodeEditor({ connection, state, host }: { connection: Co
         </ul>
       </div>
 
-      <div
-        ref={holder}
-        className={cn(
-          'min-h-0 flex-1 [--code-gutter:60px] [--code-line:24px] [--code-size:14px]',
-          'max-[860px]:[--code-gutter:46px] max-[860px]:[--code-line:25px] max-[860px]:[--code-size:16px]',
+      <div className="flex min-h-0 flex-1">
+        <div
+          ref={holder}
+          className={cn(
+            'min-w-0 flex-1 [--code-gutter:60px] [--code-line:24px] [--code-size:14px]',
+            'max-[860px]:[--code-gutter:46px] max-[860px]:[--code-line:25px] max-[860px]:[--code-size:16px]',
+          )}
+        />
+        {suggestions.length > 0 && (
+          <aside className="w-80 shrink-0 overflow-y-auto border-l border-dark-350 px-4 py-5 max-[860px]:hidden">
+            <SuggestionList {...list} />
+          </aside>
         )}
-      />
+      </div>
       <p id="code-keys" className="sr-only">
         Tab indents the code. To leave the editor with the keyboard, press Escape and then Tab.
       </p>
