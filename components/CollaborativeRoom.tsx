@@ -53,6 +53,7 @@ export default function CollaborativeRoom({
             currentUserType={currentUserType}
             isCreator={user?.id === roomMetadata.creatorId}
             title={title}
+            preview={roomMetadata.preview}
           />
         </div>
       </ClientSideSuspense>

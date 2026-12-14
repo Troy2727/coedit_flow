@@ -1,0 +1,42 @@
+import type { Replay } from './replay';
+import { brightColors, lightColors } from './utils';
+
+// What the cards on the home page show. Saved on the room, where each value may be 256 characters long.
+
+export const MAX_PREVIEW = 240;
+const MAX_LINE = 90;
+const COLUMNS = 34;
+
+/** The first lines that fit, without cutting an emoji in half. */
+export const firstLines = (lines: string[], max: number): string =>
+  lines
+    .slice(0, max)
+    .map((line) => line.trimEnd().slice(0, MAX_LINE))
+    .join('\n')
+    .slice(0, MAX_PREVIEW)
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, '')
+    .trimEnd();
+
+/** The start of the final code, and who was typing when: two characters a column, for the color and the height. */
+export function previewOfReplay({ frames, people, shortTimes }: Replay): { preview: string; timeline: string } {
+  const end = shortTimes[shortTimes.length - 1];
+  const columns = Array.from({ length: COLUMNS }, () => people.map(() => 0));
+  frames.forEach(({ person, size }, index) => {
+    if (index > 0) columns[Math.min(COLUMNS - 1, Math.floor((shortTimes[index] / end) * COLUMNS))][person] += Math.min(size, 40);
+  });
+  const busiest = Math.max(1, ...columns.flat());
+  const timeline = columns.map((sizes) => {
+    const most = Math.max(0, ...sizes);
+    if (most === 0) return '00';
+    const color = Math.max(0, brightColors.indexOf(people[sizes.indexOf(most)].color));
+    return color.toString(36) + Math.max(1, Math.round(Math.sqrt(most / busiest) * 9));
+  });
+  return { preview: firstLines(frames[frames.length - 1].code.toString().trimStart().split('\n'), 7), timeline: timeline.join('') };
+}
+
+/** The columns of a saved timeline. `level` goes from 0, when nobody typed, to 9. */
+export const readTimeline = (timeline: string): { color: string; level: number }[] =>
+  (timeline.match(/[0-9a-z]\d/g) ?? []).map((column) => ({
+    color: lightColors[brightColors[parseInt(column[0], 36)]] ?? lightColors[brightColors[0]],
+    level: Number(column[1]),
+  }));

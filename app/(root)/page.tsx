@@ -1,33 +1,58 @@
 import { SignedIn } from '@clerk/nextjs';
 import { currentUser } from '@clerk/nextjs/server';
-import { FileText, SquareCode } from 'lucide-react';
+import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import AddCodeSessionBtn from '@/components/AddCodeSessionBtn';
 import AddDocumentBtn from '@/components/AddDocumentBtn';
-import { DeleteModal } from '@/components/DeleteModal';
 import Header from '@/components/Header';
+import ItemMenu from '@/components/ItemMenu';
 import Notifications from '@/components/Notifications';
 import UserMenu from '@/components/UserMenu';
+import WorkCard, { type Face } from '@/components/WorkCard';
 import { getDocuments } from '@/lib/actions/room.actions';
-import { codeSessionsEnabled } from '@/lib/codeSessions';
-import { dateConverter } from '@/lib/utils';
+import { getClerkUsers } from '@/lib/actions/user.actions';
+import { codeSessionsEnabled, findSession, linkPath } from '@/lib/codeSessions';
+import { cn, dateConverter } from '@/lib/utils';
 
 interface RoomSummary {
   id: string;
   metadata: RoomMetadata;
+  usersAccesses: RoomAccesses;
   createdAt: string;
   lastConnectionAt?: string;
 }
 
 const lastTouched = (room: RoomSummary) => new Date(room.lastConnectionAt ?? room.createdAt).getTime();
 
-function DocIcon({ kind, className = '' }: { kind?: RoomMetadata['kind']; className?: string }) {
-  const Icon = kind === 'code' ? SquareCode : FileText;
-  return <Icon className={`size-10 text-blue-200 ${className}`} aria-hidden />;
+const filters = [
+  { label: 'All' },
+  { label: 'Documents', kind: 'documents' },
+  { label: 'Code', kind: 'code' },
+];
+
+/** A finished session of ours, for people who have nothing of their own yet. Only shown while its replay link is on. */
+const EXAMPLE_SESSION = 'JP-ayFEk0rimEHnuSYxn9';
+
+async function findExample() {
+  const session = await findSession(EXAMPLE_SESSION).catch(() => undefined);
+  const href = session && linkPath('replay', session);
+  if (!href) return undefined;
+  const { title, preview, timeline } = session.metadata as RoomMetadata;
+  return { roomId: session.id, href, title, preview, timeline, watcher: { replayKey: href.split('/').pop() as string } };
 }
 
-/** Home: the user's documents, most recently opened first, with title search. */
+/** Up to three people each room is shared with, other than the user. Asks Clerk once, and only if there are any. */
+async function findFaces(rooms: RoomSummary[], email: string): Promise<Map<string, Face[]>> {
+  const others = new Map(rooms.map((room) => [room.id, Object.keys(room.usersAccesses).filter((e) => e !== email).slice(0, 3)]));
+  const emails = Array.from(new Set(Array.from(others.values()).flat())).slice(0, 100);
+  const people: (Face | null)[] = emails.length > 0 ? ((await getClerkUsers({ userIds: emails })) ?? []) : [];
+  return new Map(
+    Array.from(others, ([id, list]) => [id, list.map((e) => people[emails.indexOf(e)]).filter((face): face is Face => Boolean(face))]),
+  );
+}
+
+/** Home: the user's documents and code sessions, most recently opened first, with search and a filter. */
 export default async function Home({ searchParams }: SearchParamProps) {
   const user = await currentUser();
   if (!user) redirect('/modern-sign-in');
@@ -35,14 +60,42 @@ export default async function Home({ searchParams }: SearchParamProps) {
 
   const rooms: RoomSummary[] = (await getDocuments(email)) ?? [];
   const query = typeof searchParams.q === 'string' ? searchParams.q.trim() : '';
+  const kind = filters.find((filter) => filter.kind && filter.kind === searchParams.kind)?.kind;
   const shown = rooms
+    .filter((room) => !kind || (room.metadata.kind === 'code') === (kind === 'code'))
     .filter((room) => room.metadata.title.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => lastTouched(b) - lastTouched(a));
 
+  const isEmpty = rooms.length === 0;
+  const example = isEmpty ? await findExample() : undefined;
+  const faces = await findFaces(shown, email);
+
+  const buttons = (
+    <>
+      {codeSessionsEnabled && <AddCodeSessionBtn />}
+      <AddDocumentBtn userId={user.id} email={email} />
+    </>
+  );
+
   return (
-    <main className="home-container">
-      <Header className="sticky left-0 top-0">
-        <div className="flex items-center gap-2 lg:gap-4">
+    <div className="relative isolate min-h-dvh">
+      <div className="home-glow fixed inset-0 -z-10" aria-hidden />
+      <Header className="sticky top-0 z-20 !min-h-0 !flex-wrap gap-y-3 border-b border-white/10 !bg-dark-100/75 py-3 backdrop-blur-lg sm:px-8">
+        {!isEmpty && (
+          <form role="search" className="relative order-last w-full md:order-none md:w-[min(440px,40vw)]">
+            <Search className="pointer-events-none absolute left-3.5 top-3 size-5 text-blue-100" aria-hidden />
+            <input
+              type="search"
+              name="q"
+              defaultValue={query}
+              placeholder="Search your work"
+              aria-label="Search your work"
+              className="glass h-11 w-full rounded-xl pl-11 pr-3 text-base text-white outline-none placeholder:text-blue-100 focus:border-blue-400"
+            />
+            {kind && <input type="hidden" name="kind" value={kind} />}
+          </form>
+        )}
+        <div className="flex items-center justify-end gap-2 md:flex-1 lg:gap-4">
           <Notifications />
           <SignedIn>
             <UserMenu />
@@ -50,63 +103,78 @@ export default async function Home({ searchParams }: SearchParamProps) {
         </div>
       </Header>
 
-      {rooms.length === 0 ? (
-        <div className="document-list-empty">
-          <DocIcon className="mx-auto" />
-          <AddDocumentBtn userId={user.id} email={email} />
-          {codeSessionsEnabled && <AddCodeSessionBtn />}
-        </div>
+      {isEmpty ? (
+        <main className="mx-auto flex max-w-[640px] flex-col items-center px-4 py-14 text-center sm:py-20">
+          <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">Write or code with other people</h1>
+          <p className="mt-3 max-w-[44ch] text-blue-100">
+            Start something new and send someone the link. You&apos;ll see each other type.
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-2.5">{buttons}</div>
+          {example && (
+            <section className="mt-14 w-full max-w-[380px] text-left">
+              <h2 className="mb-3 font-medium">Or watch how one was written</h2>
+              <WorkCard {...example} isCode ended note="Example by LiveDocs" />
+            </section>
+          )}
+        </main>
       ) : (
-        <div className="document-list-container">
-          <div className="document-list-title">
-            <h3 className="text-28-semibold">All documents</h3>
-            <div className="flex gap-2">
-              {codeSessionsEnabled && <AddCodeSessionBtn />}
-              <AddDocumentBtn userId={user.id} email={email} />
+        <main className="mx-auto max-w-[1240px] px-4 pb-32 pt-6 sm:px-8 sm:pb-16 sm:pt-11">
+          <div className="flex items-center justify-between gap-4">
+            <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[34px]">Your work</h1>
+            {/* At the bottom of the screen on phones, where a thumb can reach */}
+            <div className="z-10 flex gap-2.5 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:border-t max-sm:border-white/10 max-sm:bg-dark-100/85 max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:backdrop-blur-md max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2">
+              {buttons}
             </div>
           </div>
 
-          <form role="search" className="w-full max-w-[730px]">
-            <input
-              name="q"
-              defaultValue={query}
-              placeholder="Search documents"
-              aria-label="Search documents"
-              className="w-full rounded-lg border border-dark-400 bg-dark-200 px-4 py-2.5 text-sm text-white outline-none placeholder:text-blue-100/50 focus:border-blue-500"
-            />
-          </form>
+          <nav aria-label="Show" className="glass mb-5 mt-4 flex gap-1 rounded-[14px] p-1 sm:mb-6 sm:mt-7 sm:w-fit">
+            {filters.map((filter) => (
+              <Link
+                key={filter.label}
+                href={{ pathname: '/', query: { ...(query && { q: query }), ...(filter.kind && { kind: filter.kind }) } }}
+                aria-current={filter.kind === kind ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-10 flex-1 items-center justify-center rounded-[10px] px-4 font-medium text-blue-100 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-blue-400',
+                  filter.kind === kind && 'bg-white/[0.17] text-white',
+                )}
+              >
+                {filter.label}
+              </Link>
+            ))}
+          </nav>
 
           {shown.length === 0 && (
             <p className="text-blue-100">
-              No documents match &quot;{query}&quot;.{' '}
-              <Link href="/" className="text-blue-400 hover:underline">
-                Clear search
+              {query ? <>Nothing matches &quot;{query}&quot;.</> : kind === 'code' ? 'No code sessions yet.' : 'No documents yet.'}{' '}
+              <Link href="/" className="text-white underline underline-offset-4">
+                Show everything
               </Link>
             </p>
           )}
 
-          <ul className="document-ul">
-            {shown.map((room) => (
-              <li key={room.id} className="document-list-item">
-                <Link href={`/${room.metadata.kind === 'code' ? 'code' : 'documents'}/${room.id}`} className="flex flex-1 items-center gap-4">
-                  <span className="hidden rounded-md bg-dark-500 p-2 sm:block">
-                    <DocIcon kind={room.metadata.kind} />
-                  </span>
-                  <span className="space-y-1">
-                    <span className="line-clamp-1 block text-lg">{room.metadata.title}</span>
-                    <span className="block text-sm font-light text-blue-100">
-                      {room.lastConnectionAt
-                        ? `Opened ${dateConverter(room.lastConnectionAt)}`
-                        : `Created ${dateConverter(room.createdAt)}`}
-                    </span>
-                  </span>
-                </Link>
-                {room.metadata.creatorId === user.id && <DeleteModal roomId={room.id} />}
-              </li>
-            ))}
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3.5 sm:gap-[22px]">
+            {shown.map(({ id, metadata, createdAt, lastConnectionAt }) => {
+              const isCode = metadata.kind === 'code';
+              return (
+                <li key={id} className="min-w-0">
+                  <WorkCard
+                    roomId={id}
+                    href={`/${isCode ? 'code' : 'documents'}/${id}`}
+                    title={metadata.title}
+                    note={lastConnectionAt ? `Opened ${dateConverter(lastConnectionAt)}` : `Created ${dateConverter(createdAt)}`}
+                    isCode={isCode}
+                    ended={Boolean(metadata.ended)}
+                    preview={metadata.preview}
+                    timeline={metadata.timeline}
+                    faces={faces.get(id)}
+                    menu={metadata.creatorId === user.id && <ItemMenu roomId={id} title={metadata.title} isCode={isCode} />}
+                  />
+                </li>
+              );
+            })}
           </ul>
-        </div>
+        </main>
       )}
-    </main>
+    </div>
   );
 }

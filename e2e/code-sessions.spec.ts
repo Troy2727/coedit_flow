@@ -317,13 +317,27 @@ test('deleting a session erases its code and sends everyone away', async ({ page
 
   const path = new URL(page.url()).pathname;
   await page.goto('/');
-  const row = page.locator('.document-list-item').filter({ has: page.locator(`a[href="${path}"]`) });
-  await row.getByAltText('delete').click();
+  // Not by role: an open dialog hides the list from those, so the row would seem gone
+  const row = page.locator('li').filter({ has: page.locator(`a[href="${path}"]`) });
+  await row.getByRole('button', { name: /^More for/ }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Delete code session' })).toBeVisible();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
 
   await expect(row).toHaveCount(0);
   await expect(guest.getByRole('heading', { name: "You can't open this session" })).toBeVisible();
   expect(await saved()).toBe(0);
+});
+
+test('the card on the home page shows the code', async ({ page }) => {
+  await startSession(page);
+  await editor(page).pressSequentially('const answer = 42');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const path = new URL(page.url()).pathname;
+
+  await page.goto('/');
+  const card = page.getByRole('listitem').filter({ has: page.locator(`a[href="${path}"]`) });
+  await expect(card.getByText('const answer = 42')).toBeVisible();
 });
 
 test('a full session locks the code and says why', async ({ page }) => {

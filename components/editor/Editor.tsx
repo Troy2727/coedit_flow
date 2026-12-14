@@ -41,6 +41,7 @@ import { ImageNode } from './nodes/ImageNode';
 import { SuggestionNode } from './nodes/SuggestionNode';
 import DocumentOutline from './plugins/DocumentOutline';
 import ExportMenu from './plugins/ExportMenu';
+import CardPreview from './plugins/CardPreview';
 import FloatingToolbarPlugin from './plugins/FloatingToolbarPlugin';
 import theme from './plugins/Theme';
 import ToolbarPlugin from './plugins/ToolbarPlugin';
@@ -67,6 +68,8 @@ interface EditorProps {
   currentUserType: UserType;
   isCreator: boolean;
   title: string;
+  /** What the card on the home page shows now. */
+  preview?: string;
 }
 
 /** Lexical reads `editable` from its config only once; this passes on later changes. */
@@ -77,7 +80,7 @@ function EditablePlugin({ editable }: { editable: boolean }) {
 }
 
 /** The shared document: toolbar, Lexical editor synced through Liveblocks, comments and history. */
-export function Editor({ roomId, currentUserType, isCreator, title }: EditorProps) {
+export function Editor({ roomId, currentUserType, isCreator, title, preview }: EditorProps) {
   const isEditor = currentUserType === 'editor';
   const canEdit = useWriteAccess(isEditor) && isEditor;
   const ready = useIsEditorReady();
@@ -140,6 +143,7 @@ export function Editor({ roomId, currentUserType, isCreator, title }: EditorProp
                   ErrorBoundary={LexicalErrorBoundary}
                 />
                 {canEdit && <FloatingToolbarPlugin />}
+                {canEdit && <CardPreview roomId={roomId} isCreator={isCreator} saved={preview} />}
                 <HistoryPlugin />
                 <AutoFocusPlugin />
                 <ListPlugin />
