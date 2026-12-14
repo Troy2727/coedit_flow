@@ -127,8 +127,8 @@ function LiveSession({ roomId, title, host, guest, joinPath, onLeave, onRenamed,
 
       <footer className="flex min-h-11 items-center justify-between gap-4 px-4 py-2.5 text-sm font-medium sm:px-5">
         <p className="flex items-center gap-2.5">
-          <span className="size-2.5 rounded-full bg-red-400" aria-hidden />
-          Recording
+          <span className="size-2.5 shrink-0 rounded-full bg-red-400" aria-hidden />
+          Recording automatically. {isOwner ? 'End the session to watch the replay.' : 'The replay opens when the host ends the session.'}
         </p>
         <SavedStatus state={state} />
       </footer>
