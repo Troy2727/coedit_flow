@@ -49,6 +49,14 @@
 <br />
 
 <p align="center">
+  <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/suggest-and-accept.gif" title="Open this image full size">
+    <img src="docs/diagrams/renders/suggest-and-accept.gif" alt="Two people in a LiveDocs code session: Theo suggests a shorter version of the code, the host accepts it, the code changes for both, and the replay shows who wrote what" width="100%" />
+  </a>
+  <br />
+  <sub>Click the image to see it full size.</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/replay.gif" title="Open this image full size">
     <img src="docs/diagrams/renders/replay.gif" alt="The replay of a LiveDocs code session: code by Olivia, Theo and Noor appears as they wrote it, and the timeline shows each person in their own color" width="100%" />
   </a>
@@ -78,6 +86,7 @@
 ### <img src="docs/icons/square-code.svg" width="20" height="20" alt="" /> Live code sessions and replay
 - Start a session and send the link: people join with just a name, no account needed
 - Write JavaScript, TypeScript, Python, or Go together, with live cursors and syntax colors. Click a person to jump to their cursor
+- Suggest a change to the code: everyone sees it in red and green, and the host accepts or rejects it
 - Keep typing when the connection drops; your changes are sent when it comes back
 - When the host ends the session, the code is locked and everyone gets the **replay**: watch the code being written at 1× to 8×, with the quiet time skipped
 - See who wrote what: the timeline and the code show each person in their own color, and a click on a person shows only their work
