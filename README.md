@@ -180,25 +180,11 @@
   <sub>Click the image to see it full size.</sub>
 </p>
 
-**Sign-in: Google, or email and password**
-
-<p align="center">
-  <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/sign-in.gif" title="Open this image full size">
-    <img src="docs/diagrams/renders/sign-in.gif" alt="LiveDocs sign-in page with Continue with Google, email and password fields, and a sign-up link" width="100%" />
-  </a>
-  <br />
-  <sub>Click the image to see it full size.</sub>
-</p>
-
 ---
 
 ## <img src="docs/icons/network.svg" width="24" height="24" alt="" /> Architecture
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/renders/how-it-works-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/renders/how-it-works-light.svg" />
-  <img src="docs/diagrams/renders/how-it-works-light.svg" alt="How LiveDocs works: the document editor is connected live to Liveblocks, and the code session to the Go sync server. Both ask the Next.js server for access first; it checks sign-in with Clerk, manages rooms and access in Liveblocks, and ends or deletes code sessions on the Go server." width="100%" />
-</picture>
+<img src="docs/diagrams/renders/how-it-works-dark.svg" alt="How LiveDocs works: the document editor is connected live to Liveblocks, and the code session to the Go sync server. Both ask the Next.js server for access first; it checks sign-in with Clerk, manages rooms and access in Liveblocks, and ends or deletes code sessions on the Go server." width="100%" />
 
 - **Each document is a Liveblocks room.** The room holds the Yjs document, comments, and versions. Its metadata holds the title and owner, and its access lists hold who can view or edit. There's no separate database.
 - **The editor syncs directly with Liveblocks** over a WebSocket. The Next.js server is only involved to issue a room token and to perform privileged actions.
@@ -207,11 +193,7 @@
 
 The saved changes are also the replay. The browser plays them back in the same order:
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/renders/typing-to-replay-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/renders/typing-to-replay-light.svg" />
-  <img src="docs/diagrams/renders/typing-to-replay-light.svg" alt="From typing to replay: your browser sends a change to the Go sync server, which saves it first, then confirms it to you and sends it on to everyone else. The replay plays the same saved changes in the same order, each in the color of the person who made it." width="100%" />
-</picture>
+<img src="docs/diagrams/renders/typing-to-replay-dark.svg" alt="From typing to replay: your browser sends a change to the Go sync server, which saves it first, then confirms it to you and sends it on to everyone else. The replay plays the same saved changes in the same order, each in the color of the person who made it." width="100%" />
 
 <details>
 <summary>The same as text (Mermaid)</summary>
