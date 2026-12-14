@@ -1,36 +1,38 @@
-# Hosting on Fly.io. The steps are in README.md.
-app = "livedocs-sync"
-primary_region = "iad" # close to Vercel's default region
+# fly.toml app configuration file generated for livedocs-sync on 2026-12-14T04:25:44Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
 
-# Enough to send everyone away and finish saving (see main.go)
-kill_signal = "SIGTERM"
-kill_timeout = 20
+app = 'livedocs-sync'
+primary_region = 'iad'
+kill_signal = 'SIGTERM'
+kill_timeout = '20s'
 
+[build]
 [env]
-  SYNC_ALLOWED_ORIGINS = "https://coeditflow.vercel.app"
-  SYNC_DB = "/data/sync.db"
-  PORT = "8787"
-  GOMEMLIMIT = "200MiB" # of the machine's 256
+  GOMEMLIMIT = '200MiB'
+  PORT = '8787'
+  SYNC_ALLOWED_ORIGINS = 'https://coeditflow.vercel.app'
+  SYNC_DB = '/data/sync.db'
 
-# Never more than one machine: the rooms live in its memory and the database on its disk
-[mounts]
-  source = "sync_data"
-  destination = "/data"
-  initial_size = "1gb"
+[[mounts]]
+  source = 'sync_data'
+  destination = '/data'
+  initial_size = '1gb'
 
 [http_service]
   internal_port = 8787
   force_https = true
-  auto_stop_machines = "off"
+  auto_stop_machines = 'off'
   auto_start_machines = false
 
   [[http_service.checks]]
-    method = "GET"
-    path = "/healthz"
-    grace_period = "10s"
-    interval = "30s"
-    timeout = "5s"
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '10s'
+    method = 'GET'
+    path = '/healthz'
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "256mb"
+  size = 'shared-cpu-1x'
+  memory = '256mb'
