@@ -1,9 +1,9 @@
 <!doctype html>
 <!--
   README banner (HyperFrames): the title glows in, then the editor screenshot slides in and
-  rings trace a collaborator's cursor and a comment thread.
+  rings trace a collaborator's cursor and their suggested change.
     Render (from docs/): npx hyperframes@0.8.166 render . -c diagrams/banner.html --format png-sequence --output diagrams/frames/banner
-            ffmpeg -framerate 30 -i diagrams/frames/banner/frame_%06d.png -vf "format=rgb24,fps=15,split[a][b];[a]palettegen=max_colors=256:stats_mode=full:reserve_transparent=0[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" -loop 0 diagrams/renders/banner.gif
+            ffmpeg -framerate 30 -start_number 151 -i diagrams/frames/banner/frame_%06d.png -framerate 30 -t 5 -i diagrams/frames/banner/frame_%06d.png -filter_complex "[0][1]concat,format=rgb24,fps=15,split[a][b];[a]palettegen=max_colors=256:stats_mode=full:reserve_transparent=0[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" -loop 0 diagrams/renders/banner.gif
 -->
 <html lang="en">
   <head>
@@ -90,8 +90,8 @@
             </filter>
           </defs>
           <!-- screenshot pixels, same areas as screens/editor.html -->
-          <rect class="ring" x="556" y="472" width="96" height="50" rx="12" />
-          <rect class="ring" x="1160" y="290" width="360" height="204" rx="12" />
+          <rect class="ring" x="556" y="493" width="102" height="42" rx="12" />
+          <rect class="ring" x="1157" y="175" width="366" height="160" rx="12" />
         </svg>
       </div>
       <script>

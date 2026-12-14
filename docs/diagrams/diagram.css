@@ -1,7 +1,5 @@
 :root {
   --ground: #09111f;
-  --card: #0f1c34;
-  --card-top: #12213b;
   --border: #2e3d5b;
   --ink: #f1f5f9;
   --muted: #b4c6ee;
@@ -70,34 +68,12 @@ body {
   font-size: 22px;
   color: var(--dim);
 }
-svg.wires {
+svg.outlines {
   position: absolute;
   inset: 0;
   width: 1600px;
   height: 1150px;
   overflow: visible;
-}
-.node {
-  position: absolute;
-  border: 1.5px solid var(--border);
-  border-radius: 18px;
-  background: linear-gradient(180deg, var(--card-top), var(--card));
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  text-align: center;
-}
-.node .title {
-  font-size: 36px;
-  font-weight: 700;
-}
-.node .sub {
-  font-size: 23px;
-  line-height: 1.35;
-  color: var(--muted);
 }
 .shot {
   position: absolute;
@@ -108,7 +84,8 @@ svg.wires {
   overflow: hidden;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
 }
-.shot img {
+.shot img,
+.shot video {
   display: block;
   width: 100%;
   height: 100%;
@@ -125,12 +102,4 @@ svg.wires {
   font-weight: 500;
   color: #e2e8f0;
   white-space: nowrap;
-}
-.group-label {
-  position: absolute;
-  font-family: var(--font-mono);
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  color: var(--dim);
 }

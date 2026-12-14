@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- README screenshot animation (HyperFrames). Render from docs/: npx hyperframes@0.8.166 render . -c diagrams/screens/code-session.html -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1600, height=1150" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../diagram.css" />
+  </head>
+  <body>
+    <div id="code-session" data-composition-id="main" data-start="0" data-duration="8" data-width="1600" data-height="1150">
+      <script src="../diagram.js"></script>
+      <script>
+        window.__timelines["main"] = LiveDocsDiagram.screen(document.getElementById("code-session"), "Code together from a link", {
+            "src": "../../images/code-session.png",
+            "alt": "A LiveDocs code session: three people write a TypeScript function together, with their names next to their cursors",
+            "callouts": [
+              { "x": 88, "y": 368, "w": 356, "h": 40, "label": "everyone's cursor", "lx": 474, "ly": 374 },
+              { "x": 1374, "y": 94, "w": 212, "h": 56, "label": "join with just a name", "lx": 1166, "ly": 172 },
+              { "x": 12, "y": 948, "w": 140, "h": 48, "label": "every change is recorded", "lx": 172, "ly": 946 }
+            ]
+          });
+      </script>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- README screenshot animation (HyperFrames). Render from docs/: npx hyperframes@0.8.166 render . -c diagrams/screens/replay.html --video-frame-format png
+     The recording comes from "npm run screenshots", then, in the project folder:
+     ffmpeg -framerate 15 -i test-results/replay-frames/%03d.png -vf tpad=start_mode=clone:start_duration=1.2:stop_mode=clone:stop_duration=2 -c:v libx264rgb -qp 0 -preset veryslow docs/images/replay.mp4
+     (lossless, or the GIF gets three times as big)
+     The GIF itself: as in diagram.js, with -start_number 361 and -t 12. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1600, height=1150" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../diagram.css" />
+  </head>
+  <body>
+    <div id="replay" data-composition-id="main" data-start="0" data-duration="13.9" data-width="1600" data-height="1150">
+      <!-- HyperFrames only plays videos that are written in the page itself -->
+      <video id="recording" class="clip" src="../../images/replay.mp4" data-start="0" data-duration="13.9" data-track-index="0" muted playsinline></video>
+      <script src="../diagram.js"></script>
+      <script>
+        window.__timelines["main"] = LiveDocsDiagram.screen(document.getElementById("replay"), "Replay how the code was written", {
+            "video": document.getElementById("recording"),
+            "callouts": [
+              { "x": 16, "y": 752, "w": 1568, "h": 164, "label": "each person in their own color", "lx": 985, "ly": 676, "at": 3 },
+              { "x": 1230, "y": 98, "w": 360, "h": 240, "label": "who wrote how much", "lx": 842, "ly": 110, "at": 6.5 },
+              { "x": 1230, "y": 360, "w": 360, "h": 262, "label": "jump to any moment", "lx": 842, "ly": 372, "at": 9.5 }
+            ]
+          });
+      </script>
+    </div>
+  </body>
+</html>

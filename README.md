@@ -11,15 +11,22 @@
   </a>
   <br />
   <sub>Click the image to see it full size.</sub>
-  <br />
-  <br />
+  <h1>LiveDocs</h1>
+  <p><b>Write and code together in real time, then replay how the code was written.</b></p>
+  <p>
+    Several people can edit the same document at once and see each other's cursors, comment on text,
+    share with view or edit access, and roll back to earlier versions. In a live code session, people join
+    from a link with just a name, and every change is recorded, so you can watch the code being written
+    afterwards. Permissions are checked on the server, and the end-to-end tests drive two browsers at once.
+  </p>
+  <p><a href="https://coeditflow.vercel.app"><b>Open the live app</b></a></p>
   <p>
     <a href="https://github.com/Troy2727/coedit_flow/actions/workflows/ci.yml"><img src="https://github.com/Troy2727/coedit_flow/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   </p>
   <p>
     <a href="https://nextjs.org"><img alt="Next.js 14" src="https://img.shields.io/badge/Next.js%2014-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" /></a>
     <a href="https://react.dev"><img alt="React 18" src="https://img.shields.io/badge/React%2018-61DAFB?style=for-the-badge&logo=react&logoColor=black" /></a>
-    <a href="https://www.typescriptlang.org"><img alt="TypeScript 5.5" src="https://img.shields.io/badge/TypeScript%205.5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" /></a>
+    <a href="https://www.typescriptlang.org"><img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript%205-3178C6?style=for-the-badge&logo=typescript&logoColor=white" /></a>
     <a href="https://lexical.dev"><img alt="Lexical" src="https://img.shields.io/badge/Lexical-050505?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMjAgMTEwIDExNSI+PHBhdGggZmlsbD0iIzc2QjZGRiIgZD0iTTIwIDU3aDIydjEwSDIwVjU3WiIvPjxwYXRoIGQ9Ik00NyA1N2gyMnYxMEg0N1Y1N1oiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNzQgNTdoOXYxMGgtOVY1N1pNMjAgNzNoMzZ2MTBIMjBWNzNaTTYxIDczaDIydjEwSDYxVjczWiIgZmlsbD0iIzc2QjZGRiIvPjxwYXRoIGQ9Ik0yMCA4OWgyMnYxMEgyMFY4OVoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNDcgODloMjJ2MTBINDdWODlaIiBmaWxsPSIjNzZCNkZGIi8+PHBhdGggZD0iTTc0IDg5aDl2MTBoLTlWODlaIiBmaWxsPSIjRkZGRkZGIi8+PHBhdGggZD0iTTAgMzdoODN2MTBIMTB2NjJoNzN2MTBIMFYzN1pNMTE4IDM3aC0xNXYxMGg1djYyaC01djEwaDE1VjM3WiIgZmlsbD0iI0ZGRkZGRiIvPjxwYXRoIGQ9Ik03OCAzMlYyMmgzMXYxMEg5OHY5MmgxMXYxMEg3OHYtMTBoMTBWMzJINzhaIiBmaWxsPSIjRkZGRkZGIi8+PC9zdmc+" /></a>
     <a href="https://liveblocks.io"><img alt="Liveblocks" src="https://img.shields.io/badge/Liveblocks-000000?style=for-the-badge" /></a>
     <a href="https://yjs.dev"><img alt="Yjs" src="https://img.shields.io/badge/Yjs-555555?style=for-the-badge" /></a>
@@ -30,7 +37,6 @@
     <a href="https://tailwindcss.com"><img alt="Tailwind CSS 3" src="https://img.shields.io/badge/Tailwind%20CSS%203-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" /></a>
     <a href="https://ui.shadcn.com"><img alt="shadcn/ui" src="https://img.shields.io/badge/shadcn%2Fui-000000?style=for-the-badge&logo=shadcnui&logoColor=white" /></a>
     <a href="https://www.radix-ui.com"><img alt="Radix UI" src="https://img.shields.io/badge/Radix%20UI-161618?style=for-the-badge&logo=radixui&logoColor=white" /></a>
-    <a href="https://motion.dev"><img alt="Framer Motion" src="https://img.shields.io/badge/Framer%20Motion-0055FF?style=for-the-badge&logo=framer&logoColor=white" /></a>
     <a href="https://lucide.dev"><img alt="Lucide" src="https://img.shields.io/badge/Lucide-F56565?style=for-the-badge&logo=lucide&logoColor=white" /></a>
     <a href="https://playwright.dev"><img alt="Playwright" src="https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge" /></a>
     <a href="https://eslint.org"><img alt="ESLint 8" src="https://img.shields.io/badge/ESLint%208-4B32C3?style=for-the-badge&logo=eslint&logoColor=white" /></a>
@@ -38,21 +44,13 @@
     <a href="https://vercel.com"><img alt="Vercel" src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" /></a>
     <a href="https://fly.io"><img alt="Fly.io" src="https://img.shields.io/badge/Fly.io-24175B?style=for-the-badge&logo=flydotio&logoColor=white" /></a>
   </p>
-  <h1>LiveDocs</h1>
-  <p><b>A real-time collaborative document editor, inspired by Google Docs.</b></p>
-  <p>
-    Several people can edit the same document at once and see each other's cursors, comment on text,
-    share with view or edit access, and roll back to earlier versions. It's built on a CRDT sync engine,
-    with permissions enforced on the server and an end-to-end test suite that drives two browsers at once.
-    It also has live code sessions: write code together from a link, then replay how it was written.
-  </p>
 </div>
 
 <br />
 
 <p align="center">
-  <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/editor.gif" title="Open this image full size">
-    <img src="docs/diagrams/renders/editor.gif" alt="The LiveDocs editor with a second collaborator's live cursor, a comment thread, and the document outline" width="100%" />
+  <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/replay.gif" title="Open this image full size">
+    <img src="docs/diagrams/renders/replay.gif" alt="The replay of a LiveDocs code session: code by Olivia, Theo and Noor appears as they wrote it, and the timeline shows each person in their own color" width="100%" />
   </a>
   <br />
   <sub>Click the image to see it full size.</sub>
@@ -77,13 +75,22 @@
 
 ## <img src="docs/icons/sparkles.svg" width="24" height="24" alt="" /> Features
 
-**👥 Real-time collaboration**
+### <img src="docs/icons/square-code.svg" width="20" height="20" alt="" /> Live code sessions and replay
+- Start a session and send the link: people join with just a name, no account needed
+- Write JavaScript, TypeScript, Python, or Go together, with live cursors and syntax colors. Click a person to jump to their cursor
+- Keep typing when the connection drops; your changes are sent when it comes back
+- When the host ends the session, the code is locked and everyone gets the **replay**: watch the code being written at 1× to 8×, with the quiet time skipped
+- See who wrote what: the timeline and the code show each person in their own color, and a click on a person shows only their work
+- Jump to a moment, drag the timeline, step through the edits, or use the keyboard (space, arrows, Home, End)
+- Share the replay with its own link. The host can turn either link off, and deleting a session erases its code from the server
+
+### <img src="docs/icons/users.svg" width="20" height="20" alt="" /> Real-time collaboration
 - Multiple people edit the same document simultaneously; changes merge without conflicts (CRDT)
-- Live cursors and selections labelled with each collaborator's name
+- Live cursors and selections labelled with each collaborator's name, in one of 12 colors you can pick yourself
 - Avatars of everyone currently in the document
 
-**📝 Rich-text editing**
-- Headings, bold, italic, underline, strikethrough, and text alignment
+### <img src="docs/icons/pen-line.svg" width="20" height="20" alt="" /> Rich-text editing
+- Headings, bold, italic, underline, strikethrough, text alignment, and undo/redo
 - Font size, text color, and highlight color
 - Bulleted, numbered, and checklist lists (Tab to nest)
 - Tables with insert/delete row and column controls
@@ -92,40 +99,56 @@
 - Markdown shortcuts: `#` headings, `-` bullets, `1.` numbers, `[]` checkboxes, `**bold**`, `[text](url)`
 - Every toolbar button shows its name and keyboard shortcut on hover
 
-**💬 Comments, suggestions & notifications**
+### <img src="docs/icons/message-square-text.svg" width="20" height="20" alt="" /> Comments, suggestions & notifications
 - Suggest edits: propose replacing, deleting, or adding text; it shows struck through / underlined with the author, and anyone who can edit accepts or rejects it from the Suggestions panel
-- Comment on any selected text, with threaded replies and resolving
+- Comment on any selected text, with threaded replies, emoji, reactions, file attachments, and resolving
 - `@mentions` of collaborators
 - In-app notification inbox for mentions, replies, and documents shared with you
 
-**🔗 Sharing & permissions**
+### <img src="docs/icons/share-2.svg" width="20" height="20" alt="" /> Sharing & permissions
+- Sign in with Google, or with email and a password
 - Invite people by email as **viewers** (read-only) or **editors**
 - People without an account get an emailed invitation; signing up through it opens the shared document (they show as "Pending invite" until then)
 - "**Anyone with the link** can view / edit", plus Copy link
 - Only the owner can delete a document; the owner's access can't be removed
 
-**🕓 Version history**
+### <img src="docs/icons/history.svg" width="20" height="20" alt="" /> Version history
 - Save a version at any time, preview older versions read-only, and restore one for everyone
 
-**💻 Live code sessions**
-- Start a session and send the link: people join with just a name, no account needed
-- Write JavaScript, TypeScript, Python, or Go together, with live cursors and syntax colors
-- Keep typing when the connection drops; your changes are sent when it comes back
-- When the host ends the session, the code is locked and everyone gets the **replay**: play it at 1× to 8×, skip quiet time, step through the edits, and color the code by who wrote it
-- Share the replay with its own link. The host can turn either link off, and deleting a session erases its code from the server
-
-**📄 Document tools**
+### <img src="docs/icons/file-down.svg" width="20" height="20" alt="" /> Document tools
+- Rename a document from its title at any time
 - Outline sidebar built from the document's headings (click to jump)
 - Live word count
 - Download as **Markdown**, or as **PDF** through the browser's print dialog (print styles hide the app UI)
+- Works on a phone: the toolbar scrolls, and comments move below the text
 
-**🗂️ Documents home**
-- Search documents by title
-- Sorted by when each document was last opened
+### <img src="docs/icons/house.svg" width="20" height="20" alt="" /> Documents home
+- Documents and code sessions in one list, with search by title
+- Sorted by when each one was last opened
 
 ---
 
 ## <img src="docs/icons/image.svg" width="24" height="24" alt="" /> Screenshots
+
+**Code session: write together from a link, with everyone's cursor and name**
+
+<p align="center">
+  <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/code-session.gif" title="Open this image full size">
+    <img src="docs/diagrams/renders/code-session.gif" alt="A LiveDocs code session: three people write a TypeScript function together, with their names next to their cursors" width="100%" />
+  </a>
+  <br />
+  <sub>Click the image to see it full size.</sub>
+</p>
+
+**Document editor: live cursors, comments, suggestions, and an outline**
+
+<p align="center">
+  <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/editor.gif" title="Open this image full size">
+    <img src="docs/diagrams/renders/editor.gif" alt="The LiveDocs editor with a collaborator's live cursor, a suggested change, a comment thread, and the document outline" width="100%" />
+  </a>
+  <br />
+  <sub>Click the image to see it full size.</sub>
+</p>
 
 **Sharing: invite by email, choose a role, or share by link**
 
@@ -147,11 +170,11 @@
   <sub>Click the image to see it full size.</sub>
 </p>
 
-**Home: all documents, searchable and sorted by last opened**
+**Home: documents and code sessions, searchable and sorted by last opened**
 
 <p align="center">
   <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/home.gif" title="Open this image full size">
-    <img src="docs/diagrams/renders/home.gif" alt="Documents home page with a search box and a list of documents" width="100%" />
+    <img src="docs/diagrams/renders/home.gif" alt="Home page with a search box and a list of documents and code sessions" width="100%" />
   </a>
   <br />
   <sub>Click the image to see it full size.</sub>
@@ -171,16 +194,29 @@
 
 ## <img src="docs/icons/network.svg" width="24" height="24" alt="" /> Architecture
 
-<p align="center">
-  <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/architecture.gif" title="Open this diagram full size">
-    <img src="docs/diagrams/renders/architecture.gif" alt="LiveDocs architecture: the Lexical editor in the browser syncs document updates, cursors and comments with Liveblocks over a WebSocket; it gets a room token from the auth route and calls server actions to rename, share, delete and save versions; both verify the session with Clerk and talk to Liveblocks." width="100%" />
-  </a>
-  <br />
-  <sub>Click the diagram to see it full size.</sub>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/renders/how-it-works-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/renders/how-it-works-light.svg" />
+  <img src="docs/diagrams/renders/how-it-works-light.svg" alt="How LiveDocs works: the document editor is connected live to Liveblocks, and the code session to the Go sync server. Both ask the Next.js server for access first; it checks sign-in with Clerk, manages rooms and access in Liveblocks, and ends or deletes code sessions on the Go server." width="100%" />
+</picture>
+
+- **Each document is a Liveblocks room.** The room holds the Yjs document, comments, and versions. Its metadata holds the title and owner, and its access lists hold who can view or edit. There's no separate database.
+- **The editor syncs directly with Liveblocks** over a WebSocket. The Next.js server is only involved to issue a room token and to perform privileged actions.
+- **Clerk** handles sign-in (Google, or email + password with email verification) and supplies user names and avatars.
+- **Code sessions have their own server, written in Go.** It gives every change a number and saves it, and only then confirms it and sends it to everyone else. [Its README](sync-server/README.md) covers the protocol, limits, hosting, and load test.
+
+The saved changes are also the replay. The browser plays them back in the same order:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/renders/typing-to-replay-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/renders/typing-to-replay-light.svg" />
+  <img src="docs/diagrams/renders/typing-to-replay-light.svg" alt="From typing to replay: your browser sends a change to the Go sync server, which saves it first, then confirms it to you and sends it on to everyone else. The replay plays the same saved changes in the same order, each in the color of the person who made it." width="100%" />
+</picture>
 
 <details>
-<summary>Editable Mermaid version</summary>
+<summary>The same as text (Mermaid)</summary>
+
+Documents:
 
 ```mermaid
 flowchart LR
@@ -205,13 +241,7 @@ flowchart LR
   Actions -- "REST: rooms, access lists, versions" --> Liveblocks
 ```
 
-</details>
-
-- **Each document is a Liveblocks room.** The room holds the Yjs document, comments, and versions. Its metadata holds the title and owner, and its access lists hold who can view or edit. There's no separate database.
-- **The editor syncs directly with Liveblocks** over a WebSocket. The Next.js server is only involved to issue a room token and to perform privileged actions.
-- **Clerk** handles sign-in (Google, or email + password with email verification) and supplies user names and avatars.
-
-**Code sessions** use their own server, written in Go:
+Code sessions:
 
 ```mermaid
 flowchart LR
@@ -227,7 +257,7 @@ flowchart LR
   Sync -- "save, then confirm" --> DB
 ```
 
-- **The Go sync server** numbers every change in a code session, saves it, and sends it to everyone else. The same saved changes power the replay. [Its README](sync-server/README.md) covers the protocol, limits, hosting, and load test.
+</details>
 
 ---
 
@@ -237,6 +267,7 @@ flowchart LR
 - **Authorization on the server, not just in the UI.** Next.js server actions are public HTTP endpoints, so hiding a button isn't security. Every action re-verifies the Clerk session and checks the caller's role on that room before touching data: editors can rename and share, only owners can delete, and nobody can change the owner's access. Liveblocks separately enforces room permissions on the real-time connection.
 - **One permissions model for invites and link sharing.** Invited users get per-email access. "Anyone with the link" maps to the room's default access, and every server-side check falls back to it.
 - **Code sessions that don't lose what you type.** The Go server confirms a change only after it's saved to disk. A browser keeps every unconfirmed change and sends it again after reconnecting, and the server recognizes repeats, so a dropped connection loses nothing and saves nothing twice. One test kills the server while people are typing, starts it again, and checks that every confirmed change is still there.
+- **A replay that isn't a video.** The browser rebuilds the code from the same numbered changes the server saved. So the replay is sharp at any size, jumps to any moment, and knows who wrote every character.
 - **Guests without accounts, still checked.** To connect, everyone needs a signed pass that lasts one minute and names the session and what they may do there. The Next.js server signs it and the Go server checks it, so the Go server never needs access to Clerk or Liveblocks. Passes are never put in a URL.
 - **End-to-end tests with two real browsers.** Playwright signs in two Clerk test users and verifies that one user's typing and cursor appear in the other's browser live. It also covers viewer restrictions, link sharing, version restore, and formatting. Making this suite reliable surfaced three real issues:
   - a system clock drifting 6 seconds, which made Clerk reject fresh session tokens
@@ -252,7 +283,7 @@ flowchart LR
 **Framework**<br/>
 <a href="https://nextjs.org"><img alt="Next.js 14" src="https://img.shields.io/badge/Next.js%2014-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" /></a>
 <a href="https://react.dev"><img alt="React 18" src="https://img.shields.io/badge/React%2018-61DAFB?style=for-the-badge&logo=react&logoColor=black" /></a>
-<a href="https://www.typescriptlang.org"><img alt="TypeScript 5.5" src="https://img.shields.io/badge/TypeScript%205.5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" /></a>
+<a href="https://www.typescriptlang.org"><img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript%205-3178C6?style=for-the-badge&logo=typescript&logoColor=white" /></a>
 
 **Editor & real-time**<br/>
 <a href="https://lexical.dev"><img alt="Lexical" src="https://img.shields.io/badge/Lexical-050505?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMjAgMTEwIDExNSI+PHBhdGggZmlsbD0iIzc2QjZGRiIgZD0iTTIwIDU3aDIydjEwSDIwVjU3WiIvPjxwYXRoIGQ9Ik00NyA1N2gyMnYxMEg0N1Y1N1oiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNzQgNTdoOXYxMGgtOVY1N1pNMjAgNzNoMzZ2MTBIMjBWNzNaTTYxIDczaDIydjEwSDYxVjczWiIgZmlsbD0iIzc2QjZGRiIvPjxwYXRoIGQ9Ik0yMCA4OWgyMnYxMEgyMFY4OVoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNDcgODloMjJ2MTBINDdWODlaIiBmaWxsPSIjNzZCNkZGIi8+PHBhdGggZD0iTTc0IDg5aDl2MTBoLTlWODlaIiBmaWxsPSIjRkZGRkZGIi8+PHBhdGggZD0iTTAgMzdoODN2MTBIMTB2NjJoNzN2MTBIMFYzN1pNMTE4IDM3aC0xNXYxMGg1djYyaC01djEwaDE1VjM3WiIgZmlsbD0iI0ZGRkZGRiIvPjxwYXRoIGQ9Ik03OCAzMlYyMmgzMXYxMEg5OHY5MmgxMXYxMEg3OHYtMTBoMTBWMzJINzhaIiBmaWxsPSIjRkZGRkZGIi8+PC9zdmc+" /></a>
@@ -269,7 +300,6 @@ flowchart LR
 <a href="https://tailwindcss.com"><img alt="Tailwind CSS 3" src="https://img.shields.io/badge/Tailwind%20CSS%203-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" /></a>
 <a href="https://ui.shadcn.com"><img alt="shadcn/ui" src="https://img.shields.io/badge/shadcn%2Fui-000000?style=for-the-badge&logo=shadcnui&logoColor=white" /></a>
 <a href="https://www.radix-ui.com"><img alt="Radix UI" src="https://img.shields.io/badge/Radix%20UI-161618?style=for-the-badge&logo=radixui&logoColor=white" /></a>
-<a href="https://motion.dev"><img alt="Framer Motion" src="https://img.shields.io/badge/Framer%20Motion-0055FF?style=for-the-badge&logo=framer&logoColor=white" /></a>
 <a href="https://lucide.dev"><img alt="Lucide" src="https://img.shields.io/badge/Lucide-F56565?style=for-the-badge&logo=lucide&logoColor=white" /></a>
 
 **Testing & deploy**<br/>
@@ -284,16 +314,17 @@ flowchart LR
 | Framework | [Next.js 14](https://nextjs.org) (App Router, Server Actions), React 18, TypeScript |
 | Editor | [Lexical](https://lexical.dev) with list, link, markdown, and table-of-contents plugins |
 | Real-time | [Liveblocks](https://liveblocks.io) (Yjs CRDT sync, presence, comments, notifications, version history) |
-| Code sessions | [CodeMirror 6](https://codemirror.net) and [Yjs](https://yjs.dev) in the browser; a [Go](https://go.dev) WebSocket server with [SQLite](https://www.sqlite.org), hosted on [Fly.io](https://fly.io) |
+| Code sessions | [CodeMirror 6](https://codemirror.net) and [Yjs](https://yjs.dev) in the browser; a [Go](https://go.dev) server with [coder/websocket](https://github.com/coder/websocket) and [SQLite](https://www.sqlite.org) |
 | Auth | [Clerk](https://clerk.com) (Google OAuth, email + password) |
-| UI | [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) (Radix), [Lucide](https://lucide.dev) icons |
-| Testing | [Playwright](https://playwright.dev) with [@clerk/testing](https://clerk.com/docs/testing/playwright/overview) |
+| UI | [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) (Radix), [Lucide](https://lucide.dev) icons, [Sonner](https://sonner.emilkowal.ski) messages, [NumberFlow](https://number-flow.barvian.me) |
+| Testing | [Playwright](https://playwright.dev) with [@clerk/testing](https://clerk.com/docs/testing/playwright/overview), and Go tests for the sync server |
+| Hosting | [Vercel](https://vercel.com) for the app, [Fly.io](https://fly.io) for the sync server |
 
 ---
 
 ## <img src="docs/icons/rocket.svg" width="24" height="24" alt="" /> Getting Started
 
-**Prerequisites:** [Node.js](https://nodejs.org) 18+, plus free [Clerk](https://clerk.com) and [Liveblocks](https://liveblocks.io) accounts.
+**Prerequisites:** [Node.js](https://nodejs.org) 20.19+, plus free [Clerk](https://clerk.com) and [Liveblocks](https://liveblocks.io) accounts.
 
 ```bash
 git clone https://github.com/Troy2727/coedit_flow.git
@@ -340,14 +371,14 @@ npm run sync
 
 ```bash
 npx playwright install chromium   # first time only
-npm run test:e2e                  # builds the app and runs 42 end-to-end tests
+npm run test:e2e                  # builds the app and runs more than 40 end-to-end tests
 ```
 
 GitHub Actions runs the type check, the Go server's tests, and the full end-to-end suite on every pull request, and the first two again on merges to `main` (`.github/workflows/ci.yml`).
 
 The tests build the app for production and serve it on port 3002, so they can run while `npm run dev` is using 3001. They create two Clerk test users (`+clerk_test` addresses, so no real email is ever sent) and delete every document they create when they finish.
 
-To regenerate the screenshots in this README: `npm run screenshots`.
+`npm run screenshots` takes the screenshots for this README. The animated pictures and diagrams are made from the files in `docs/diagrams`; each one says at the top how.
 
 ---
 
@@ -372,6 +403,7 @@ lib/codeConnection.ts             One browser's live connection to a code sessio
 lib/replay.ts                     Turns the saved changes of a code session into its replay
 sync-server/                      Go server that saves and shares code session changes
 e2e/                              Playwright end-to-end tests
+docs/                             Pictures and diagrams of this README, with their sources
 ```
 
 ---
@@ -388,10 +420,10 @@ e2e/                              Playwright end-to-end tests
 
 **Alex Mieses** · [GitHub](https://github.com/Troy2727)
 
-Alex built LiveDocs as a complete product, not just an editor demo: real-time co-editing on Yjs CRDTs with live cursors and comments, suggested edits, version history, tables, images and export, link sharing and email invitations, and permission checks on the server for every action. A Playwright suite signs in two real browsers to prove that edits and cursors sync live, CI runs it on every push to `main`, and the app is live on [Vercel](https://coeditflow.vercel.app).
+Alex built LiveDocs as a complete product, not just an editor demo: real-time co-editing on Yjs CRDTs with live cursors and comments, suggested edits, version history, link sharing and email invitations, live code sessions with a replay on their own Go server, and permission checks on the server for every action. A Playwright suite signs in two real browsers to prove that edits and cursors sync live, CI runs it on every pull request, and the app is live on [Vercel](https://coeditflow.vercel.app).
 
 ---
 
 ## <img src="docs/icons/scale.svg" width="24" height="24" alt="" /> License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+LiveDocs is available under the [MIT License](https://opensource.org/license/mit).

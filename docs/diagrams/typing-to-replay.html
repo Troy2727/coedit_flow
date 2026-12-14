@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>From typing to replay</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500&family=Manrope:wght@700&display=swap" />
+<style>
+  body { margin: 0; padding: 32px 24px; background: #060c17; }
+  .frame { max-width: 960px; margin: 0 auto; overflow-x: auto; }
+  .frame svg { display: block; width: 100%; min-width: 960px; }
+</style>
+</head>
+<body>
+<!-- Pictures for the README: node docs/diagrams/export-svg.mjs -->
+<div class="frame">
+<svg class="dark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 504" role="img" aria-labelledby="typing-to-replay-title typing-to-replay-desc">
+  <title id="typing-to-replay-title">From typing to replay</title>
+  <desc id="typing-to-replay-desc">Every change in a code session gets a number and is saved by the Go sync server before it is confirmed and sent to everyone else, and the replay plays back the same saved changes.</desc>
+  <style>
+    .dark { --paper: #0b1424; --ours: #15233f; --ink: #f1f5f9; --muted: #a9b9dc; --edge: #2e3d5b; --strong: #6f86b8; --live: #5b8cff; --tint: #11203f; --button: #3371ff; --on-color: #0b1424; --o: #ffb32e; --t: #aa58f3; --n: #f7486c; }
+    .light { --paper: #f8fafd; --ours: #ffffff; --ink: #0f1c34; --muted: #465a80; --edge: #cdd8ea; --strong: #7f92b8; --live: #2459e0; --tint: #eef4ff; --button: #2459e0; --on-color: #ffffff; --o: #a16207; --t: #9333ea; --n: #be185d; }
+    .paper { fill: var(--paper); stroke: var(--edge); }
+    .mask { fill: var(--paper); }
+    .rule { stroke: var(--edge); }
+    .ours { fill: var(--ours); stroke: var(--strong); }
+    .focus { fill: var(--tint); stroke: var(--live); stroke-width: 1.5; }
+    .name { fill: var(--ink); font: 700 16px Manrope, sans-serif; }
+    .tech, .label { fill: var(--muted); font: 500 12px 'Geist Mono', monospace; }
+    .label { letter-spacing: 0.48px; }
+    .number { fill: var(--on-color); font: 500 12px 'Geist Mono', monospace; }
+    .mid { text-anchor: middle; }
+    .ask { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+    .head { fill: var(--muted); }
+    .icon { fill: none; stroke: var(--muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-live { stroke: var(--live); }
+    .button { fill: var(--button); }
+    .play { fill: #ffffff; }
+    .by-o { fill: var(--o); } .by-t { fill: var(--t); } .by-n { fill: var(--n); }
+    .bars { fill: none; stroke-width: 4; stroke-linecap: round; }
+    .bars .by-o { fill: none; stroke: var(--o); } .bars .by-t { fill: none; stroke: var(--t); } .bars .by-n { fill: none; stroke: var(--n); }
+    .later { opacity: 0.35; }
+    .playhead { stroke: var(--ink); stroke-width: 2; }
+    .knob { fill: var(--ink); }
+    .playing { animation: playing 9s linear infinite; }
+    @keyframes playing { from { transform: translateX(-412px); } to { transform: translateX(212px); } }
+    @media (prefers-reduced-motion: reduce) { .playing { animation: none; } }
+  </style>
+  <defs>
+    <marker id="typing-to-replay-ask" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path class="head" d="M0 0 10 4 0 8z" />
+    </marker>
+    <clipPath id="typing-to-replay-played"><rect class="playing" x="36" y="320" width="640" height="96" /></clipPath>
+    <g id="typing-to-replay-bars" class="bars">
+      <path class="by-o" d="M272 354v28M280 345v46M288 341v54M296 347v42M304 356v24M324 351v34M332 339v58M340 334v68M348 341v54M356 353v30M376 356v24M384 348v40M392 344v48M400 349v38M408 358v20M636 357v22M644 349v38M652 346v44M660 351v34M668 358v20M844 353v30M852 342v52M860 337v62M868 344v48M876 355v26" />
+      <path class="by-t" d="M428 353v30M436 342v52M444 337v62M452 344v48M460 355v26M480 355v26M488 346v44M496 342v52M504 348v40M512 357v22M688 352v32M696 340v56M704 336v64M712 343v50M720 354v28" />
+      <path class="by-n" d="M532 351v34M540 339v58M548 334v68M556 341v54M564 353v30M584 354v28M592 343v50M600 339v58M608 345v46M616 355v26M740 351v34M748 339v58M756 334v68M764 341v54M772 353v30M792 356v24M800 348v40M808 344v48M816 349v38M824 358v20" />
+    </g>
+  </defs>
+
+  <rect class="paper" x="0.5" y="0.5" width="959" height="503" rx="12" />
+
+  <!-- The way of a change -->
+  <path class="ask" d="M240 124H352" marker-end="url(#typing-to-replay-ask)" />
+  <path class="ask" d="M352 156H240" marker-end="url(#typing-to-replay-ask)" />
+  <path class="ask" d="M608 140H720" marker-end="url(#typing-to-replay-ask)" />
+  <path class="ask" d="M480 240V304" marker-end="url(#typing-to-replay-ask)" />
+  <rect class="mask" x="256" y="96" width="80" height="20" />
+  <text class="label mid" x="296" y="110">1 CHANGE</text>
+  <rect class="mask" x="248" y="164" width="96" height="20" />
+  <text class="label mid" x="296" y="178">3 CONFIRMED</text>
+  <rect class="mask" x="624" y="112" width="80" height="20" />
+  <text class="label mid" x="664" y="126">3 SENT ON</text>
+  <rect class="mask" x="488" y="262" width="124" height="20" />
+  <text class="label mid" x="550" y="276">4 SAME CHANGES</text>
+
+  <g transform="translate(40 96)">
+    <rect class="ours" width="200" height="88" rx="8" />
+    <g class="icon" transform="translate(24 32)"><path d="M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01" /><rect width="20" height="16" x="2" y="4" rx="2" /></g>
+    <text class="name" x="68" y="41">You type</text>
+    <text class="tech" x="68" y="62">in your browser</text>
+  </g>
+  <g transform="translate(720 96)">
+    <rect class="ours" width="200" height="88" rx="8" />
+    <g class="icon" transform="translate(24 32)"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></g>
+    <text class="name" x="68" y="41">Everyone else</text>
+    <text class="tech" x="68" y="62">sees it live</text>
+  </g>
+
+  <!-- The saved changes, each in its author's color -->
+  <rect class="focus" x="352" y="40" width="256" height="200" rx="8" />
+  <g class="icon icon-live" transform="translate(376 64)"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5V19A9 3 0 0 0 21 19V5" /><path d="M3 12A9 3 0 0 0 21 12" /></g>
+  <text class="name" x="412" y="82">Go sync server</text>
+  <g>
+    <rect class="by-o" x="376" y="112" width="28" height="28" rx="4" />
+    <text class="number mid" x="390" y="130">1</text>
+    <rect class="by-o" x="412" y="112" width="28" height="28" rx="4" />
+    <text class="number mid" x="426" y="130">2</text>
+    <rect class="by-o" x="448" y="112" width="28" height="28" rx="4" />
+    <text class="number mid" x="462" y="130">3</text>
+    <rect class="by-t" x="484" y="112" width="28" height="28" rx="4" />
+    <text class="number mid" x="498" y="130">4</text>
+    <rect class="by-t" x="520" y="112" width="28" height="28" rx="4" />
+    <text class="number mid" x="534" y="130">5</text>
+    <rect class="by-n" x="556" y="112" width="28" height="28" rx="4" />
+    <text class="number mid" x="570" y="130">6</text>
+    <rect class="by-n" x="376" y="148" width="28" height="28" rx="4" />
+    <text class="number mid" x="390" y="166">7</text>
+    <rect class="by-o" x="412" y="148" width="28" height="28" rx="4" />
+    <text class="number mid" x="426" y="166">8</text>
+    <rect class="by-t" x="448" y="148" width="28" height="28" rx="4" />
+    <text class="number mid" x="462" y="166">9</text>
+    <rect class="by-n" x="484" y="148" width="28" height="28" rx="4" />
+    <text class="number mid" x="498" y="166">10</text>
+    <rect class="by-n" x="520" y="148" width="28" height="28" rx="4" />
+    <text class="number mid" x="534" y="166">11</text>
+    <rect class="by-o" x="556" y="148" width="28" height="28" rx="4" />
+    <text class="number mid" x="570" y="166">12</text>
+  </g>
+  <text class="label" x="376" y="212">2 SAVED FIRST</text>
+
+  <!-- The replay -->
+  <rect class="ours" x="40" y="304" width="880" height="128" rx="8" />
+  <circle class="button" cx="88" cy="368" r="24" />
+  <path class="play" d="M82 359.5v17a1 1 0 0 0 1.5.9l14-8.5a1 1 0 0 0 0-1.8l-14-8.5a1 1 0 0 0-1.5.9z" />
+  <text class="name" x="132" y="365">Replay</text>
+  <text class="tech" x="132" y="386">in the same order</text>
+  <use class="later" href="#typing-to-replay-bars" />
+  <use href="#typing-to-replay-bars" clip-path="url(#typing-to-replay-played)" />
+  <g class="playing">
+    <path class="playhead" d="M676 326V416" />
+    <circle class="knob" cx="676" cy="326" r="5" />
+  </g>
+
+  <!-- Legend -->
+  <path class="rule" d="M24 448.5H936" />
+  <rect class="by-o" x="40" y="468" width="16" height="16" rx="4" />
+  <text class="tech" x="68" y="480">Olivia</text>
+  <rect class="by-t" x="144" y="468" width="16" height="16" rx="4" />
+  <text class="tech" x="172" y="480">Theo</text>
+  <rect class="by-n" x="232" y="468" width="16" height="16" rx="4" />
+  <text class="tech" x="260" y="480">Noor</text>
+</svg>
+</div>
+</body>
+</html>
