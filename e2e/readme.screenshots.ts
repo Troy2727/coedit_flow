@@ -1,13 +1,38 @@
 // Generates the README screenshots in docs/images from the real app.
 // Run with: npm run screenshots
+import { setupClerkTestingToken } from '@clerk/testing/playwright';
 import type { Page } from '@playwright/test';
 
 import { createDocument, editorOf, expect, openAs, test, waitForEditor, waitForSelection } from './helpers';
-import { GUEST, OWNER } from './test-users';
+import { GUEST, OWNER, type TestUser } from './test-users';
 
 const OUT = 'docs/images';
+const FRAMES = 'test-results/replay-frames';
 
-test.use({ user: OWNER });
+// 1600 × 1000 pixels with large, readable text
+test.use({ user: OWNER, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.25 });
+
+type Look = { firstName: string; lastName: string; face?: number };
+
+const setLook = (page: Page, look: Look) =>
+  page.evaluate(async ({ firstName, lastName, face }) => {
+    const { user } = (window as any).Clerk;
+    await user.update({ firstName, lastName });
+    await user.setProfileImage({ file: face ? await (await fetch(`/assets/faces/${face}.webp`)).blob() : null });
+  }, look);
+
+const dressed: { page: Page; user: TestUser }[] = [];
+
+/** Gives a test user a natural name and one of the app's faces while the pictures are taken. */
+async function dress(page: Page, user: TestUser, look: Look) {
+  dressed.push({ page, user });
+  await setLook(page, look);
+}
+
+// The other tests know these people by their own names
+test.afterEach(async () => {
+  for (const { page, user } of dressed.splice(0)) await setLook(page, user);
+});
 
 async function renameDocument(page: Page, title: string) {
   await page.getByAltText('edit').click();
@@ -73,8 +98,20 @@ async function writeSampleDocument(page: Page) {
   await type('- Onboarding flow still needs usability testing');
   await enter();
   await type('Load testing for real-time editing at 500+ users');
+  await enter();
+  await enter();
+  await type('## Owners');
+  await enter();
 
   const editor = editorOf(page);
+  await page.getByRole('button', { name: 'Table', exact: true }).click();
+  await page.getByRole('button', { name: 'Insert 3 × 3 table' }).click();
+  const cells = ['Area', 'Owner', 'Status', 'Website', 'Olivia', 'On track', 'Press kit', 'Gabe', 'In review'];
+  for (let i = 0; i < cells.length; i++) {
+    await editor.locator('table').locator('th, td').nth(i).click();
+    await type(cells[i]);
+  }
+
   await editor.locator('li.editor-listitem-unchecked', { hasText: 'Finalize pricing page' }).click({ position: { x: 6, y: 10 } });
 
   await selectPhrase(page, 'approved');
@@ -86,21 +123,136 @@ async function writeSampleDocument(page: Page) {
   await page.keyboard.press('Control+k');
   await page.getByPlaceholder('Paste or type a link').fill('example.com/design-doc');
   await page.getByRole('button', { name: 'Apply' }).click();
+  await editor.getByText('Q4 Product Launch').click();
 }
 
-test('capture README screenshots', async ({ page, browser }) => {
+/** Types like a person, in small bursts. The editor indents by itself when a bracket is typed alone. */
+async function writeCode(page: Page, lines: string[]) {
+  for (let i = 0; i < lines.length; i++) {
+    if (i) await page.keyboard.press('Enter');
+    // An opening bracket never comes alone, or the editor would add the closing one
+    for (const part of lines[i].match(/^}|.{2,3}(?=.{2}|$)|.+/g) ?? []) {
+      await page.keyboard.insertText(part);
+      await page.waitForTimeout(30 + Math.random() * 90);
+    }
+  }
+  await page.waitForTimeout(1500);
+}
+
+test('capture a code session and its replay', async ({ page, browser }) => {
   test.setTimeout(300_000);
+  await dress(page, OWNER, { firstName: 'Olivia', lastName: 'Martin', face: 6 });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New code session' }).click();
+  await page.waitForURL(/\/code\/[^/]+$/);
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('Merge overlapping meetings');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Invite' }).click();
+  const link = await page.getByLabel('Join link').inputValue();
+  await page.keyboard.press('Escape');
+
+  // Two people without an account
+  const codeOf = (person: Page) => person.getByRole('textbox', { name: 'Code' });
+  const joinAs = async (name: string) => {
+    const guest = await (await browser.newContext()).newPage();
+    await setupClerkTestingToken({ page: guest });
+    await guest.goto(link);
+    await guest.getByLabel('Your name').fill(name);
+    await guest.getByRole('button', { name: 'Join session' }).click();
+    await codeOf(guest).click();
+    return guest;
+  };
+
+  await codeOf(page).click();
+  await writeCode(page, ['// Merge meetings that overlap, so free time is easy to see', 'type Meeting = { start: number; end: number };', '', '']);
+
+  const theo = await joinAs('Theo');
+  await theo.keyboard.press('ControlOrMeta+End');
+  await writeCode(theo, ['function merge(meetings: Meeting[]) {', 'const sorted = [...meetings].sort((a, b) => a.start - b.start);', 'const day: Meeting[] = [];', '']);
+
+  // Noor writes the loop while Olivia explains the task at the top
+  const noor = await joinAs('Noor');
+  await noor.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.press('ControlOrMeta+Home');
+  await page.keyboard.press('End');
+  await Promise.all([
+    writeCode(noor, [
+      'for (const next of sorted) {',
+      'const last = day.at(-1);',
+      'if (last && next.start <= last.end) {',
+      'last.end = Math.max(last.end, next.end);',
+      '} else {',
+      'day.push({ ...next });',
+      '}',
+      '}',
+    ]),
+    writeCode(page, ['', '// Example: 9:00-10:30 and 10:00-11:00 become 9:00-11:00']),
+  ]);
+  // Names show for a moment when people move
+  await codeOf(theo).locator('.cm-line', { hasText: 'const day' }).click();
+  await theo.keyboard.press('Home');
+  await theo.keyboard.press('Shift+End');
+  await noor.keyboard.press('ArrowLeft');
+  await noor.keyboard.press('End');
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${OUT}/code-session.png` });
+
+  await theo.keyboard.press('ControlOrMeta+End');
+  await writeCode(theo, ['', 'return day;', '}']);
+  await page.keyboard.press('ControlOrMeta+End');
+  await writeCode(page, ['', '', 'merge([{ start: 9, end: 10.5 }, { start: 10, end: 11 }]); // [{ start: 9, end: 11 }]']);
+
+  await page.getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.waitForTimeout(3500); // until "The session has ended" is gone
+
+  // The replay playing at 15 pictures per second, for docs/diagrams/screens/replay.html
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1000);
+  await page.keyboard.press('Home');
+  await page.clock.runFor(100);
+  await page.waitForTimeout(1500); // until the numbers are back at the start
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await page.mouse.move(0, 0);
+  const pause = page.getByRole('button', { name: 'Pause' });
+  const frame = (i: number) => page.screenshot({ path: `${FRAMES}/${String(i).padStart(3, '0')}.png` });
+  let i = 0;
+  for (; await pause.isVisible(); i++) {
+    await page.clock.runFor(66);
+    await frame(i);
+  }
+  await page.waitForTimeout(1000); // until the numbers stand still
+  await frame(i);
+
+  await Promise.all([theo, noor].map((guest) => guest.context().close()));
+});
+
+test('capture documents', async ({ page, browser }) => {
+  test.setTimeout(300_000);
+  await dress(page, OWNER, { firstName: 'Olivia', lastName: 'Martin', face: 6 });
+  const guest = await openAs(browser, GUEST);
+  await dress(guest.page, GUEST, { firstName: 'Gabe', lastName: 'Torres', face: 12 });
 
   const roomId = await createDocument(page);
   await renameDocument(page, 'Q4 Product Launch Plan');
   await writeSampleDocument(page);
 
-  // A comment thread on the load-testing risk
-  await selectPhrase(page, 'Load testing for real-time editing');
-  await page.getByRole('button', { name: 'Comment', exact: true }).click();
-  await page.keyboard.type('Can we run this against staging before the beta?');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.comment-thread')).toBeVisible();
+  const history = page.getByRole('dialog', { name: 'Version history' });
+  const saveVersion = async () => {
+    await page.getByRole('button', { name: 'Version history' }).click();
+    const save = history.getByRole('button', { name: 'Save current version' });
+    await expect(async () => {
+      await save.click();
+      await expect(save).toBeVisible({ timeout: 40_000 }); // "Saving..." until it is in the list
+      await expect(history.getByText(/save a version yet/)).toHaveCount(0);
+    }).toPass({ timeout: 90_000, intervals: [2_000, 3_000, 5_000] });
+  };
+  await saveVersion();
+  await page.keyboard.press('Escape');
 
   // Share: invite the guest as an editor and turn on link sharing
   await page.getByRole('button', { name: /share/i }).first().click();
@@ -116,32 +268,44 @@ test('capture README screenshots', async ({ page, browser }) => {
   await page.screenshot({ path: `${OUT}/sharing.png` });
   await page.keyboard.press('Escape');
 
-  // The guest joins and puts their cursor in the checklist
-  const guest = await openAs(browser, GUEST);
+  // The guest joins, suggests a change, and leaves their cursor in the checklist
   await guest.page.goto(`/documents/${roomId}`);
   await waitForEditor(guest.page);
+  await selectPhrase(guest.page, '50 teams');
+  await guest.page.getByRole('button', { name: 'Suggest edit' }).click();
+  await guest.page.getByLabel('Suggested text').fill('80 teams');
+  await guest.page.getByRole('button', { name: 'Suggest', exact: true }).click();
+  await expect(editorOf(page).locator('ins')).toHaveText('80 teams');
+
+  // A question about the load test, and an answer
+  await selectPhrase(page, 'Load testing for real-time editing');
+  await page.getByRole('button', { name: 'Comment', exact: true }).click();
+  await page.waitForTimeout(300); // until the comment box takes the first letter
+  await page.keyboard.type('Can we run this against staging before the beta?', { delay: 10 });
+  await page.keyboard.press('Enter');
+  const reply = guest.page.locator('.comment-thread').locator('[contenteditable="true"]');
+  await reply.click();
+  await guest.page.keyboard.type('Yes, I booked it for Thursday.', { delay: 10 });
+  await guest.page.keyboard.press('Enter');
+  await expect(page.locator('.comment-thread')).toContainText('booked it for Thursday');
+
+  // The outline shows on a wide screen
+  await page.setViewportSize({ width: 1600, height: 1000 });
   await editorOf(guest.page).getByText('Brief the support team').click();
   await guest.page.keyboard.press('End');
-
-  await expect(page.getByAltText(`${GUEST.firstName} ${GUEST.lastName}`)).toBeVisible();
+  await expect(page.getByAltText('Gabe Torres').first()).toBeVisible();
   await editorOf(page).getByText('Goals for the launch', { exact: false }).click();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${OUT}/editor.png` });
+  await page.setViewportSize({ width: 1280, height: 800 });
 
-  // Version history with a saved version
-  await page.getByRole('button', { name: 'Version history' }).click();
-  const history = page.getByRole('dialog', { name: 'Version history' });
-  await expect(async () => {
-    await history.getByRole('button', { name: 'Save current version' }).click();
-    await expect(history.getByText('Q4 Product Launch').first()).toBeVisible({ timeout: 3_000 });
-  }).toPass({ timeout: 60_000, intervals: [2_000, 3_000, 5_000] });
+  // Version history, with the guest's work in the newest version
+  await saveVersion();
+  await expect(history.getByText('Q4 Product Launch').first()).toBeVisible();
   await page.waitForTimeout(1000);
   await page.screenshot({ path: `${OUT}/version-history.png` });
-  await page.keyboard.press('Escape');
 
-  await guest.context.close();
-
-  // Home page with a few documents
+  // Home page with a few more documents
   for (const title of ['Engineering Onboarding Guide', 'Design Review Notes']) {
     await createDocument(page);
     await renameDocument(page, title);

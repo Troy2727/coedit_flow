@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How LiveDocs works</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500&family=Manrope:wght@700&display=swap" />
+<style>
+  body { margin: 0; padding: 32px 24px; background: #060c17; }
+  .frame { max-width: 960px; margin: 0 auto; overflow-x: auto; }
+  .frame svg { display: block; width: 100%; min-width: 960px; }
+</style>
+</head>
+<body>
+<!-- Pictures for the README: node docs/diagrams/export-svg.mjs -->
+<div class="frame">
+<svg class="dark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 512" role="img" aria-labelledby="how-it-works-title how-it-works-desc">
+  <title id="how-it-works-title">How LiveDocs works</title>
+  <desc id="how-it-works-desc">The document editor is connected live to Liveblocks and the code session to the Go sync server, while the Next.js server checks sign-in with Clerk and hands out access.</desc>
+  <style>
+    .dark { --paper: #0b1424; --ours: #15233f; --ink: #f1f5f9; --muted: #a9b9dc; --edge: #2e3d5b; --strong: #6f86b8; --live: #5b8cff; --tint: #14274f; }
+    .light { --paper: #f8fafd; --ours: #ffffff; --ink: #0f1c34; --muted: #465a80; --edge: #cdd8ea; --strong: #7f92b8; --live: #2459e0; --tint: #e6eeff; }
+    .paper { fill: var(--paper); stroke: var(--edge); }
+    .mask { fill: var(--paper); }
+    .zone { fill: var(--muted); fill-opacity: 0.05; stroke: var(--edge); }
+    .ours { fill: var(--ours); stroke: var(--strong); }
+    .outside { fill: var(--paper); stroke: var(--edge); stroke-width: 1.5; }
+    .focus { fill: var(--tint); stroke: var(--live); stroke-width: 1.5; }
+    .name { fill: var(--ink); font: 700 16px Manrope, sans-serif; }
+    .tech, .label { fill: var(--muted); font: 500 12px 'Geist Mono', monospace; }
+    .label { letter-spacing: 0.48px; }
+    .mid { text-anchor: middle; }
+    .on-live { fill: var(--live); }
+    .ask, .live { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+    .live { stroke: var(--live); stroke-width: 2.5; }
+    .head { fill: var(--muted); }
+    .live-head, .dot { fill: var(--live); }
+    .icon { fill: none; stroke: var(--muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-live { stroke: var(--live); }
+    .dot { animation: travel 3s ease-in-out infinite alternate; }
+    .back { animation-direction: alternate-reverse; }
+    @keyframes travel { from { transform: translateX(-204px); } to { transform: translateX(204px); } }
+    @media (prefers-reduced-motion: reduce) { .dot { display: none; } }
+  </style>
+  <defs>
+    <marker id="how-it-works-ask" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path class="head" d="M0 0 10 4 0 8z" />
+    </marker>
+    <marker id="how-it-works-live" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto-start-reverse">
+      <path class="live-head" d="M0 0 12 6 0 12z" />
+    </marker>
+  </defs>
+
+  <rect class="paper" x="0.5" y="0.5" width="959" height="511" rx="12" />
+  <rect class="zone" x="24" y="32" width="256" height="408" rx="8" />
+  <text class="label" x="40" y="56">BROWSER</text>
+
+  <!-- Live connections -->
+  <path class="live" d="M266 100H710" marker-start="url(#how-it-works-live)" marker-end="url(#how-it-works-live)" />
+  <path class="live" d="M266 396H710" marker-start="url(#how-it-works-live)" marker-end="url(#how-it-works-live)" />
+  <rect class="mask" x="432" y="72" width="112" height="20" />
+  <text class="label on-live mid" x="488" y="86">LIVE EDITING</text>
+  <rect class="mask" x="436" y="404" width="104" height="20" />
+  <text class="label on-live mid" x="488" y="418">LIVE CODING</text>
+  <circle class="dot" cx="488" cy="100" r="5" />
+  <circle class="dot back" cx="488" cy="396" r="5" />
+
+  <!-- Requests -->
+  <path class="ask" d="M264 132H436Q444 132 444 140V196" marker-end="url(#how-it-works-ask)" />
+  <path class="ask" d="M264 364H436Q444 364 444 356V300" marker-end="url(#how-it-works-ask)" />
+  <path class="ask" d="M516 196V140Q516 132 524 132H712" marker-end="url(#how-it-works-ask)" />
+  <path class="ask" d="M516 300V356Q516 364 524 364H712" marker-end="url(#how-it-works-ask)" />
+  <path class="ask" d="M584 248H712" marker-end="url(#how-it-works-ask)" />
+  <rect class="mask" x="320" y="156" width="116" height="20" />
+  <text class="label mid" x="378" y="170">TOKEN, ACTIONS</text>
+  <rect class="mask" x="328" y="320" width="108" height="20" />
+  <text class="label mid" x="382" y="334">1-MINUTE PASS</text>
+  <rect class="mask" x="524" y="156" width="108" height="20" />
+  <text class="label mid" x="578" y="170">ROOMS, ACCESS</text>
+  <rect class="mask" x="524" y="320" width="96" height="20" />
+  <text class="label mid" x="572" y="334">END, DELETE</text>
+  <rect class="mask" x="612" y="220" width="64" height="20" />
+  <text class="label mid" x="644" y="234">SIGN-IN</text>
+
+  <!-- Browser -->
+  <g transform="translate(40 72)">
+    <rect class="ours" width="224" height="88" rx="8" />
+    <g class="icon" transform="translate(24 32)"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></g>
+    <text class="name" x="68" y="41">Document editor</text>
+    <text class="tech" x="68" y="62">Lexical</text>
+  </g>
+  <g transform="translate(40 336)">
+    <rect class="ours" width="224" height="88" rx="8" />
+    <g class="icon" transform="translate(24 32)"><path d="m10 9-3 3 3 3" /><path d="m14 15 3-3-3-3" /><rect x="3" y="3" width="18" height="18" rx="2" /></g>
+    <text class="name" x="68" y="41">Code session</text>
+    <text class="tech" x="68" y="62">CodeMirror + Yjs</text>
+  </g>
+
+  <!-- Servers -->
+  <g transform="translate(376 196)">
+    <rect class="ours" width="208" height="104" rx="8" />
+    <g class="icon" transform="translate(24 40)"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /><rect width="20" height="8" x="2" y="14" rx="2" ry="2" /><path d="M6 6h.01M6 18h.01" /></g>
+    <text class="name" x="68" y="49">Next.js server</text>
+    <text class="tech" x="68" y="70">on Vercel</text>
+  </g>
+  <g transform="translate(712 72)">
+    <rect class="outside" width="224" height="88" rx="8" />
+    <g class="icon" transform="translate(24 32)"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1" /></g>
+    <text class="name" x="68" y="41">Liveblocks</text>
+    <text class="tech" x="68" y="62">documents, comments</text>
+  </g>
+  <g transform="translate(712 204)">
+    <rect class="outside" width="224" height="88" rx="8" />
+    <g class="icon" transform="translate(24 32)"><path d="M2 21a8 8 0 0 1 13.292-6" /><circle cx="10" cy="8" r="5" /><path d="m16 19 2 2 4-4" /></g>
+    <text class="name" x="68" y="41">Clerk</text>
+    <text class="tech" x="68" y="62">accounts, avatars</text>
+  </g>
+  <g transform="translate(712 336)">
+    <rect class="focus" width="224" height="88" rx="8" />
+    <g class="icon icon-live" transform="translate(24 32)"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5V19A9 3 0 0 0 21 19V5" /><path d="M3 12A9 3 0 0 0 21 12" /></g>
+    <text class="name" x="68" y="41">Go sync server</text>
+    <text class="tech" x="68" y="62">on Fly.io, SQLite</text>
+  </g>
+
+  <!-- Legend -->
+  <path class="zone" d="M24 456.5H936" />
+  <path class="live" d="M40 484H72" />
+  <text class="tech" x="84" y="488">live connection</text>
+  <path class="ask" d="M240 484H272" marker-end="url(#how-it-works-ask)" />
+  <text class="tech" x="284" y="488">request</text>
+  <rect class="ours" x="384" y="476" width="24" height="16" rx="4" />
+  <text class="tech" x="420" y="488">our code</text>
+  <rect class="outside" x="524" y="476" width="24" height="16" rx="4" />
+  <text class="tech" x="560" y="488">outside service</text>
+</svg>
+</div>
+</body>
+</html>
