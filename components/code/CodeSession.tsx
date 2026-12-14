@@ -38,11 +38,11 @@ export default function CodeSession(props: Props) {
   useEffect(() => {
     if (wasOver) return;
     let current: CodeConnection;
-    const open = () => {
-      current = new CodeConnection(roomId, getPass, open);
+    const open = (full: boolean) => {
+      current = new CodeConnection(roomId, getPass, open, full);
       setConnection(current);
     };
-    open();
+    open(false);
     return () => current.close();
   }, [wasOver, roomId, getPass]);
 
@@ -135,9 +135,10 @@ function LiveSession({ roomId, title, host, guest, joinPath, onLeave, onRenamed,
   );
 }
 
-function SavedStatus({ state: { status, waiting } }: { state: CodeState }) {
+function SavedStatus({ state: { status, waiting, full } }: { state: CodeState }) {
   const edits = `${waiting} ${waiting === 1 ? 'edit' : 'edits'} waiting`;
   if (status === 'joining') return null;
+  if (status === 'live' && full) return <p role="alert" className="text-amber-400">This session is full, so the code is locked.</p>;
   if (status === 'live') return <p role="status" className="font-normal text-blue-100/70">{waiting > 0 ? 'Saving...' : 'Saved'}</p>;
   return <p role="status" className="text-amber-400">Reconnecting...{waiting > 0 && ` ${edits}`}</p>;
 }

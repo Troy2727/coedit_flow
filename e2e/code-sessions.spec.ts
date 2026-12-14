@@ -208,3 +208,51 @@ test('anyone with the replay link can watch, until the owner turns it off', asyn
   await visitor.reload();
   await expect(visitor.getByRole('heading', { name: "This link doesn't work any more" })).toBeVisible();
 });
+
+test('deleting a session erases its code and sends everyone away', async ({ page, browser }) => {
+  await startSession(page);
+  const guest = await openAsGuest(browser, await getJoinLink(page));
+  const passing = guest.waitForResponse(/\/pass$/);
+  const connecting = guest.waitForEvent('websocket');
+  await join(guest, 'Theo');
+  await editor(page).pressSequentially('secret');
+  await expect.poll(() => codeOn(guest)).toBe('secret');
+
+  // What the sync server has saved, asked with the guest's own pass
+  const { pass } = await (await passing).json();
+  const history = (await connecting).url().replace(/^ws(.*)\/ws$/, 'http$1/history');
+  const saved = async () => (await (await guest.request.get(history, { headers: { Authorization: `Bearer ${pass}` } })).json()).updates.length;
+  expect(await saved()).toBeGreaterThan(0);
+
+  const path = new URL(page.url()).pathname;
+  await page.goto('/');
+  const row = page.locator('.document-list-item').filter({ has: page.locator(`a[href="${path}"]`) });
+  await row.getByAltText('delete').click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+
+  await expect(row).toHaveCount(0);
+  await expect(guest.getByRole('heading', { name: "You can't open this session" })).toBeVisible();
+  expect(await saved()).toBe(0);
+});
+
+test('a full session locks the code and says why', async ({ page }) => {
+  // Filling a real session takes 100,000 edits, so this answers for the sync server
+  let full = false;
+  await page.routeWebSocket(/\/rooms\//, (socket) => {
+    const server = socket.connectToServer();
+    socket.onMessage((raw) => {
+      const { type, id } = JSON.parse(String(raw));
+      if (full && type === 'update') socket.send(JSON.stringify({ type: 'error', code: 'full', message: '', id }));
+      else server.send(raw);
+    });
+  });
+  await startSession(page);
+  await editor(page).pressSequentially('kept');
+  await expect(page.getByText('Saved')).toBeVisible();
+
+  full = true;
+  await editor(page).pressSequentially('!');
+  await expect(page.getByText('This session is full, so the code is locked.')).toBeVisible();
+  await expect(editor(page)).toHaveAttribute('contenteditable', 'false');
+  expect(await codeOn(page)).toBe('kept');
+});

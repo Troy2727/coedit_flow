@@ -18,6 +18,8 @@ export type CodeState = {
   /** The code has been loaded at least once. */
   ready: boolean;
   ended: boolean;
+  /** The session has reached its size limit, so nobody can add to it. */
+  full: boolean;
   role: CodePerson['role'];
   /** Our own id, and everyone here, us included. First come, first listed. */
   me: string;
@@ -28,7 +30,9 @@ export type CodeState = {
 
 type Pass = CodePerson & { pass: string; ticket?: string };
 
-// The messages are described in sync-server/README.md
+// The messages and close codes are described in sync-server/README.md
+const DELETED = 4410;
+
 type Incoming =
   | { type: 'update'; seq: number; id: string; data: string }
   | { type: 'ready'; role: CodePerson['role']; ended: boolean }
@@ -81,7 +85,7 @@ export class CodeConnection {
   readonly doc = new Y.Doc();
   readonly presence = new Awareness(this.doc);
 
-  private state: CodeState = { status: 'joining', ready: false, ended: false, role: 'viewer', me: '', people: [], waiting: 0 };
+  private state: CodeState = { status: 'joining', ready: false, ended: false, full: false, role: 'viewer', me: '', people: [], waiting: 0 };
   private listeners = new Set<() => void>();
   private socket?: WebSocket;
   private lastSeq = 0;
@@ -98,8 +102,10 @@ export class CodeConnection {
     private readonly roomId: string,
     private readonly getPass: GetPass,
     /** The server refused an edit, so this copy no longer matches what is saved: load a fresh one. */
-    private readonly startOver: () => void,
+    private readonly startOver: (full: boolean) => void,
+    full: boolean,
   ) {
+    this.state.full = full;
     this.doc.on('update', this.onEdit);
     this.presence.on('update', this.onPresence);
     window.addEventListener('online', this.connect);
@@ -154,9 +160,13 @@ export class CodeConnection {
     this.heardAt = Date.now();
     socket.onopen = () => this.send({ type: 'hello', token: pass.pass, lastSeq: this.lastSeq });
     socket.onmessage = (event) => this.receive(JSON.parse(event.data));
-    socket.onclose = () => {
+    socket.onclose = ({ code }) => {
       this.socket = undefined;
       if (this.closed) return;
+      if (code === DELETED) {
+        this.setState({ status: 'refused' });
+        return this.close();
+      }
       this.forgetOthers();
       this.retry();
     };
@@ -204,7 +214,7 @@ export class CodeConnection {
           this.unsaved = new Map([[nanoid(), { data: Y.encodeStateAsUpdate(this.doc), sentAt: 0 }]]);
         } else if (message.id && !this.closed) {
           this.close();
-          this.startOver();
+          this.startOver(message.code === 'full');
         }
     }
   }
