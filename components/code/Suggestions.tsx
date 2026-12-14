@@ -56,7 +56,7 @@ export function SuggestButton({ getSelected, onSuggest, onDone }: {
       <Hint label="Suggest edit">
         <PopoverTrigger aria-label="Suggest edit" className={toolButton}>
           <FilePenLine className="size-4" aria-hidden />
-          <span className="hidden min-[861px]:block">Suggest edit</span>
+          <span>Suggest<span className="max-[860px]:hidden"> edit</span></span>
         </PopoverTrigger>
       </Hint>
       <PopoverContent align="start" collisionPadding={12} className={`${panel} w-[min(480px,calc(100vw-32px))]`}>

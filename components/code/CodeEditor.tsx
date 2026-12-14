@@ -146,7 +146,7 @@ export default function CodeEditor({ connection, state, host }: { connection: Co
   return (
     <section aria-label="Editor" className="flex min-h-0 flex-col bg-dark-200">
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:pl-5">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <span className="hidden font-code text-[13px] font-medium text-blue-100 sm:block">{languages[language].file}</span>
           <Select value={language} onValueChange={setLanguage} disabled={!canEdit}>
             <SelectTrigger
