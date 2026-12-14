@@ -14,6 +14,7 @@ export default async function DocumentPage({ params: { id } }: SearchParamProps)
 
   const room = await getDocument({ roomId: id, userId: email });
   if (!room) redirect('/');
+  if (room.metadata.kind === 'code') redirect(`/code/${id}`);
 
   const emails = Object.keys(room.usersAccesses);
   const accounts: (User | undefined)[] = (await getClerkUsers({ userIds: emails })) ?? [];

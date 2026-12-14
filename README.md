@@ -283,6 +283,20 @@ npm run dev
 
 Open [http://localhost:3001](http://localhost:3001).
 
+**Live code sessions** are optional. They also need [Go](https://go.dev) 1.27 and two more lines in `.env.local`:
+
+```env
+# Any random text of at least 32 characters
+SYNC_SECRET=
+NEXT_PUBLIC_SYNC_URL=http://localhost:8787
+```
+
+Then run the [sync server](sync-server/README.md) next to the app, and restart the app:
+
+```bash
+npm run sync
+```
+
 ---
 
 ## <img src="docs/icons/flask-conical.svg" width="24" height="24" alt="" /> Testing
@@ -306,12 +320,18 @@ To regenerate the screenshots in this README: `npm run screenshots`.
 app/
   (root)/page.tsx                 Documents home (search, last opened)
   (root)/documents/[id]/page.tsx  Document page: loads the room, resolves the user's role
+  (root)/code/[id]/page.tsx       Code session, for its owner
+  join/[id]/[key]/page.tsx        Join a code session with a link and a name, no account
   api/liveblocks-auth/route.ts    Issues Liveblocks room tokens for signed-in users
+  api/code-sessions/[id]/pass/    Issues one-minute passes for the sync server
 components/
   editor/                         Lexical editor, toolbar, and plugins
+  code/                           Code session: editor, live cursors, invite and end
   VersionHistory.tsx              Version history panel
   ShareModal.tsx, GeneralAccess.tsx  Invites, roles, and link sharing
 lib/actions/                      Server actions with session and role checks
+lib/codeConnection.ts             One browser's live connection to a code session
+sync-server/                      Go server that saves and shares code session changes
 e2e/                              Playwright end-to-end tests
 ```
 

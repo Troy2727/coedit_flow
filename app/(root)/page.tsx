@@ -1,14 +1,16 @@
 import { SignedIn } from '@clerk/nextjs';
 import { currentUser } from '@clerk/nextjs/server';
-import { FileText } from 'lucide-react';
+import { FileText, SquareCode } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import AddCodeSessionBtn from '@/components/AddCodeSessionBtn';
 import AddDocumentBtn from '@/components/AddDocumentBtn';
 import { DeleteModal } from '@/components/DeleteModal';
 import Header from '@/components/Header';
 import Notifications from '@/components/Notifications';
 import UserMenu from '@/components/UserMenu';
 import { getDocuments } from '@/lib/actions/room.actions';
+import { codeSessionsEnabled } from '@/lib/codeSessions';
 import { dateConverter } from '@/lib/utils';
 
 interface RoomSummary {
@@ -20,8 +22,9 @@ interface RoomSummary {
 
 const lastTouched = (room: RoomSummary) => new Date(room.lastConnectionAt ?? room.createdAt).getTime();
 
-function DocIcon({ className = '' }: { className?: string }) {
-  return <FileText className={`size-10 text-blue-200 ${className}`} aria-hidden />;
+function DocIcon({ kind, className = '' }: { kind?: RoomMetadata['kind']; className?: string }) {
+  const Icon = kind === 'code' ? SquareCode : FileText;
+  return <Icon className={`size-10 text-blue-200 ${className}`} aria-hidden />;
 }
 
 /** Home: the user's documents, most recently opened first, with title search. */
@@ -51,12 +54,16 @@ export default async function Home({ searchParams }: SearchParamProps) {
         <div className="document-list-empty">
           <DocIcon className="mx-auto" />
           <AddDocumentBtn userId={user.id} email={email} />
+          {codeSessionsEnabled && <AddCodeSessionBtn />}
         </div>
       ) : (
         <div className="document-list-container">
           <div className="document-list-title">
             <h3 className="text-28-semibold">All documents</h3>
-            <AddDocumentBtn userId={user.id} email={email} />
+            <div className="flex gap-2">
+              {codeSessionsEnabled && <AddCodeSessionBtn />}
+              <AddDocumentBtn userId={user.id} email={email} />
+            </div>
           </div>
 
           <form role="search" className="w-full max-w-[730px]">
@@ -81,9 +88,9 @@ export default async function Home({ searchParams }: SearchParamProps) {
           <ul className="document-ul">
             {shown.map((room) => (
               <li key={room.id} className="document-list-item">
-                <Link href={`/documents/${room.id}`} className="flex flex-1 items-center gap-4">
+                <Link href={`/${room.metadata.kind === 'code' ? 'code' : 'documents'}/${room.id}`} className="flex flex-1 items-center gap-4">
                   <span className="hidden rounded-md bg-dark-500 p-2 sm:block">
-                    <DocIcon />
+                    <DocIcon kind={room.metadata.kind} />
                   </span>
                   <span className="space-y-1">
                     <span className="line-clamp-1 block text-lg">{room.metadata.title}</span>

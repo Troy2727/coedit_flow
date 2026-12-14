@@ -49,7 +49,8 @@ const config = {
   			sans: [
   				'var(--font-sans)',
                     ...fontFamily.sans
-                ]
+                ],
+  			code: ['var(--font-code)', 'Consolas', 'monospace']
   		},
   		keyframes: {
   			'accordion-down': {
