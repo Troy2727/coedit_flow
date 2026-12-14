@@ -2,10 +2,12 @@ import { nanoid } from 'nanoid';
 import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate, modifyAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import type { CodePerson } from './codeSessions';
-import { brightColors, cursorColors } from './utils';
+import { brightColors, looksLike, pickColor } from './utils';
 
 /** What someone without an account sends to get in. */
 export type Guest = { joinKey: string; guestKey: string; name: string };
+/** What someone with the replay link sends to watch it. */
+export type Watcher = { replayKey: string };
 
 /** Someone who is here now, as everyone sees them. */
 export type Participant = { id: string; name: string; color: string; since: number };
@@ -36,16 +38,18 @@ type Incoming =
   | { type: 'error'; code: string; id?: string };
 
 const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
-const fromBase64 = (text: string) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+export const fromBase64 = (text: string) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
 
-/** Asks our server for passes, again for every reconnect. Guests need their join link and name; members their sign-in. */
-export function passRequester(roomId: string, guest?: Guest) {
+export type GetPass = ReturnType<typeof passRequester>;
+
+/** Asks our server for passes, again for every reconnect. Visitors need what their link gave them; members their sign-in. */
+export function passRequester(roomId: string, visitor?: Guest | Watcher) {
   let ticket: string | undefined;
   return async (): Promise<Pass | 'refused'> => {
     const response = await fetch(`/api/code-sessions/${roomId}/pass`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...guest, ticket }),
+      body: JSON.stringify({ ...visitor, ticket }),
       signal: AbortSignal.timeout(10_000),
     });
     if (response.status === 403) return 'refused';
@@ -55,12 +59,6 @@ export function passRequester(roomId: string, guest?: Guest) {
     return pass;
   };
 }
-
-// Next to each other, these look like the same color
-const { Blue, Sky, Violet, Purple, Pink, Rose, Red, Orange, Amber, Emerald, Teal, Green } = cursorColors;
-const lookAlikes = [[Blue, Sky], [Violet, Purple], [Pink, Rose, Red], [Orange, Amber], [Emerald, Teal, Green]];
-const looksLike = (a: string) => (b: string) => lookAlikes.some((group) => group.includes(a) && group.includes(b));
-const isSame = (a: string) => (b: string) => a === b;
 
 /** Presence comes straight from other people's browsers, and the color ends up in a style attribute. */
 function cleanPresence(state: any) {
@@ -98,7 +96,7 @@ export class CodeConnection {
 
   constructor(
     private readonly roomId: string,
-    private readonly getPass: ReturnType<typeof passRequester>,
+    private readonly getPass: GetPass,
     /** The server refused an edit, so this copy no longer matches what is saved: load a fresh one. */
     private readonly startOver: () => void,
   ) {
@@ -158,7 +156,7 @@ export class CodeConnection {
     socket.onmessage = (event) => this.receive(JSON.parse(event.data));
     socket.onclose = () => {
       this.socket = undefined;
-      if (this.closed || this.state.ended) return;
+      if (this.closed) return;
       this.forgetOthers();
       this.retry();
     };
@@ -186,8 +184,9 @@ export class CodeConnection {
         this.saved(message.seq, message.id);
         break;
       case 'ready':
+        if (message.ended) return this.finish();
         this.attempts = 0;
-        this.setState({ status: 'live', ready: true, role: message.role, ended: message.ended });
+        this.setState({ status: 'live', ready: true, role: message.role });
         // Anything the server never confirmed goes again, with the same ids, so nothing is saved twice
         this.unsaved.forEach((_, id) => this.sendEdit(id));
         // As news, because others may have given us up for gone
@@ -197,8 +196,7 @@ export class CodeConnection {
         applyAwarenessUpdate(this.presence, modifyAwarenessUpdate(fromBase64(message.data), cleanPresence), this);
         break;
       case 'ended':
-        this.setState({ ended: true });
-        break;
+        return this.finish();
       case 'error':
         if (message.code === 'ahead_of_server') {
           // The server lost edits that we still have, for example after restoring a backup
@@ -209,6 +207,12 @@ export class CodeConnection {
           this.startOver();
         }
     }
+  }
+
+  /** The session is over: all that is left is its replay. */
+  private finish() {
+    this.setState({ ended: true });
+    this.close();
   }
 
   /** The server has change number `seq`. After a resend the number can be an old one. */
@@ -284,19 +288,14 @@ export class CodeConnection {
     return Array.from(people.values()).sort((a, b) => a.since - b.since);
   }
 
-  /** Colors tell people apart, so if two look alike, whoever came later takes a free one. */
+  /** If two people's colors look alike, whoever came later takes a free one. */
   private avoidSharedColor() {
     const me = this.presence.getLocalState()?.user as Participant | undefined;
     if (!me) return;
     const others = this.everyone().filter((person) => person.id !== me.id);
     const earlier = others.filter((person) => person.since < me.since || (person.since === me.since && person.id < me.id));
-    const used = others.map((person) => person.color);
-    // With more than five people some will look alike, but still no two are the same
-    for (const clashes of [looksLike, isSame]) {
-      const free = brightColors.find((color) => !used.some(clashes(color)));
-      if (!free || !earlier.some((person) => clashes(me.color)(person.color))) continue;
-      this.presence.setLocalStateField('user', { ...me, color: free });
-      return;
-    }
+    if (!earlier.some((person) => looksLike(me.color)(person.color))) return;
+    const color = pickColor(me.color, others.map((person) => person.color));
+    if (color !== me.color) this.presence.setLocalStateField('user', { ...me, color });
   }
 }

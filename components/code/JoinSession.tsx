@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Guest } from '@/lib/codeConnection';
+import type { Host } from '@/lib/codeSessions';
 import Loader from '../Loader';
 
 // The editor is big, so the form doesn't wait for it
@@ -16,7 +17,7 @@ const NAME = 'livedocs-guest-name';
 const KEY = 'livedocs-guest-key';
 
 /** The page behind a join link: type a name, and you are in. */
-export default function JoinSession({ roomId, joinKey, title, host }: { roomId: string; joinKey: string; title: string; host: string }) {
+export default function JoinSession({ roomId, joinKey, title, host }: { roomId: string; joinKey: string; title: string; host: Host }) {
   const [name, setName] = useState('');
   const [nameMissing, setNameMissing] = useState(false);
   const [guest, setGuest] = useState<Guest>();
@@ -33,7 +34,7 @@ export default function JoinSession({ roomId, joinKey, title, host }: { roomId: 
     setGuest({ joinKey, guestKey, name: shownName });
   }
 
-  if (guest) return <CodeSession roomId={roomId} title={title} guest={guest} onLeave={() => setGuest(undefined)} />;
+  if (guest) return <CodeSession roomId={roomId} title={title} host={host} guest={guest} onLeave={() => setGuest(undefined)} />;
 
   return (
     <main className="grid min-h-dvh content-start min-[860px]:grid-cols-2 min-[860px]:content-stretch">
@@ -45,7 +46,7 @@ export default function JoinSession({ roomId, joinKey, title, host }: { roomId: 
         <Image src="/assets/icons/logo-icon.svg" alt="LiveDocs" width={44} height={44} priority />
         <div>
           <h1 className="text-balance text-[clamp(32px,4.2vw,50px)] font-semibold leading-[1.06] tracking-[-0.03em]">
-            {host} invited you to code together
+            {host.name} invited you to code together
           </h1>
           <p className="mt-3 text-blue-100">{title}. No account needed.</p>
         </div>

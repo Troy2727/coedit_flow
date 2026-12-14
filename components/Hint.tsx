@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 /** Names a control on hover or keyboard focus. "Undo (Ctrl+Z)" shows as "Undo" and a key. */
 export default function Hint({ label, className, children }: { label: string; className?: string; children: ReactElement }) {
-  const [, text, keys] = label.match(/^(.*?)(?: \((Ctrl.+)\))?$/) ?? [];
+  const [, text, keys] = label.match(/^(.*?)(?: \(((?:Ctrl|Shift|Space).*)\))?$/) ?? [];
 
   return (
     <Tooltip.Root>

@@ -11,10 +11,12 @@ import { yCollab, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next'
 import * as Y from 'yjs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CodeConnection, CodeState, Participant } from '@/lib/codeConnection';
+import type { Host } from '@/lib/codeSessions';
 import { cn } from '@/lib/utils';
+import Avatar from '../Avatar';
 import Hint from '../Hint';
 import { editorTheme } from './editorTheme';
-import { isLanguage, type Language, languages } from './languages';
+import { asLanguage, languages } from './languages';
 import { cursorIndex, liveCursors } from './liveCursors';
 
 // The sync server refuses changes over 1 MiB
@@ -30,7 +32,7 @@ const sizeLimit = EditorState.changeFilter.of((change) => {
 const languageSlot = new Compartment();
 const lockSlot = new Compartment();
 const open = placeholder('Type some code. Everyone here sees it right away.');
-const locked = [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.contentAttributes.of({ tabindex: '0' })];
+const viewOnly = [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.contentAttributes.of({ tabindex: '0' })];
 
 /** The session's language, shared with everyone like the code itself. */
 function useLanguage(doc: Y.Doc) {
@@ -42,18 +44,17 @@ function useLanguage(doc: Y.Doc) {
     },
     () => settings.get('language'),
   );
-  const language: Language = isLanguage(saved) ? saved : 'typescript';
-  return [language, (next: string) => void settings.set('language', next)] as const;
+  return [asLanguage(saved), (next: string) => void settings.set('language', next)] as const;
 }
 
 /** The shared code, with the language menu and everyone who is here above it. */
-export default function CodeEditor({ connection, state }: { connection: CodeConnection; state: CodeState }) {
+export default function CodeEditor({ connection, state, host }: { connection: CodeConnection; state: CodeState; host: Host }) {
   const holder = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>();
   const history = useRef<Y.UndoManager>();
   const [language, setLanguage] = useLanguage(connection.doc);
   const { me, people } = state;
-  const canEdit = state.role !== 'viewer' && !state.ended;
+  const canEdit = state.role !== 'viewer';
 
   useEffect(() => {
     const text = connection.doc.getText('code');
@@ -90,7 +91,7 @@ export default function CodeEditor({ connection, state }: { connection: CodeConn
 
   useEffect(() => {
     editor.current?.dispatch({
-      effects: [languageSlot.reconfigure(languages[language].setup()), lockSlot.reconfigure(canEdit ? open : locked)],
+      effects: [languageSlot.reconfigure(languages[language].setup()), lockSlot.reconfigure(canEdit ? open : viewOnly)],
     });
     // Undo changes the shared text directly, which a locked editor doesn't stop
     if (!canEdit) history.current?.clear();
@@ -131,9 +132,9 @@ export default function CodeEditor({ connection, state }: { connection: CodeConn
                 <button
                   type="button"
                   onClick={() => goTo(person)}
-                  className="flex h-8 items-center gap-2 whitespace-nowrap rounded-full bg-dark-350 pl-2 pr-3 text-[13px] font-medium text-white transition-colors hover:bg-dark-500 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-400 [@media(pointer:coarse)]:h-11"
+                  className="flex h-8 items-center gap-2 whitespace-nowrap rounded-full bg-dark-350 pl-1 pr-3 text-[13px] font-medium text-white transition-colors hover:bg-dark-500 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-400 [@media(pointer:coarse)]:h-11"
                 >
-                  <span className="size-4 rounded-full" style={{ backgroundColor: person.color }} aria-hidden />
+                  <Avatar color={person.color} photo={person.id === host.id ? host.photo : undefined} />
                   {person.name}
                   {person.id === me && ' (you)'}
                 </button>

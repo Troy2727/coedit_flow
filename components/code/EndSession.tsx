@@ -11,7 +11,7 @@ export default function EndSession({ roomId }: { roomId: string }) {
 
   async function end() {
     setStep('ending');
-    // On success the whole page learns that the session ended, and this button goes away.
+    // On success the whole page learns that the session ended, and the replay takes its place.
     if (!(await endCodeSession(roomId).catch(() => false))) setStep('failed');
   }
 
@@ -26,7 +26,7 @@ export default function EndSession({ roomId }: { roomId: string }) {
         <DialogHeader>
           <DialogTitle>End this session?</DialogTitle>
           <DialogDescription>
-            The code locks for everyone and the join link stops working. You can&apos;t restart a session.
+            The code locks for everyone and the replay opens. You can&apos;t restart a session.
           </DialogDescription>
         </DialogHeader>
         {step === 'failed' && <p role="alert" className="text-sm text-[#ff9ca2]">That didn&apos;t work. Please try again.</p>}

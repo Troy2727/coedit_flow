@@ -13,4 +13,5 @@ export const languages = {
 
 export type Language = keyof typeof languages;
 
-export const isLanguage = (value: unknown): value is Language => Object.keys(languages).includes(value as string);
+/** The language saved in a session. It comes from people's browsers, so it can be anything. */
+export const asLanguage = (saved: unknown): Language => (Object.keys(languages).includes(saved as string) ? (saved as Language) : 'typescript');

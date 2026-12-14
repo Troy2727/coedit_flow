@@ -10,10 +10,18 @@ declare type UserType = 'creator' | 'editor' | 'viewer';
 declare type GeneralAccess = 'restricted' | 'viewer' | 'editor';
 
 /**
- * Stored on each Liveblocks room. `email` is the owner's. Code sessions have `kind: 'code'`,
- * and a `link` id while their join link is on (see lib/codeSessions.ts).
+ * Stored on each Liveblocks room. `email` is the owner's. Code sessions have `kind: 'code'`, a
+ * `link` or `replay` id while that link is on (see lib/codeSessions.ts), and `ended` once they are over.
  */
-declare type RoomMetadata = { creatorId: string; email: string; title: string; kind?: 'code'; link?: string };
+declare type RoomMetadata = {
+  creatorId: string;
+  email: string;
+  title: string;
+  kind?: 'code';
+  link?: string;
+  replay?: string;
+  ended?: 'yes';
+};
 
 declare type User = {
   id: string;

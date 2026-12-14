@@ -283,7 +283,7 @@ npm run dev
 
 Open [http://localhost:3001](http://localhost:3001).
 
-**Live code sessions** are optional. They also need [Go](https://go.dev) 1.27 and two more lines in `.env.local`:
+**Live code sessions** are optional: people join with a link, write code together, and get a replay of it at the end. They also need [Go](https://go.dev) 1.27 and two more lines in `.env.local`:
 
 ```env
 # Any random text of at least 32 characters
@@ -303,7 +303,7 @@ npm run sync
 
 ```bash
 npx playwright install chromium   # first time only
-npm run test:e2e                  # builds the app and runs 31 end-to-end tests
+npm run test:e2e                  # builds the app and runs 40 end-to-end tests
 ```
 
 GitHub Actions runs the type check and the full end-to-end suite on every pull request, and the type check again on merges to `main` (`.github/workflows/ci.yml`).
@@ -322,15 +322,17 @@ app/
   (root)/documents/[id]/page.tsx  Document page: loads the room, resolves the user's role
   (root)/code/[id]/page.tsx       Code session, for its owner
   join/[id]/[key]/page.tsx        Join a code session with a link and a name, no account
+  replay/[id]/[key]/page.tsx      Watch a finished code session with a link, no account
   api/liveblocks-auth/route.ts    Issues Liveblocks room tokens for signed-in users
   api/code-sessions/[id]/pass/    Issues one-minute passes for the sync server
 components/
   editor/                         Lexical editor, toolbar, and plugins
-  code/                           Code session: editor, live cursors, invite and end
+  code/                           Code session: editor, live cursors, invite, end and replay
   VersionHistory.tsx              Version history panel
   ShareModal.tsx, GeneralAccess.tsx  Invites, roles, and link sharing
 lib/actions/                      Server actions with session and role checks
 lib/codeConnection.ts             One browser's live connection to a code session
+lib/replay.ts                     Turns the saved changes of a code session into its replay
 sync-server/                      Go server that saves and shares code session changes
 e2e/                              Playwright end-to-end tests
 ```
