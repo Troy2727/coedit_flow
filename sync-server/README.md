@@ -97,6 +97,28 @@ These need the header `Authorization: Bearer <pass>`.
 
 `GET /healthz` needs no pass.
 
+## Put it online
+
+`Dockerfile` works on any host that runs containers and has a disk that stays. `fly.toml` is for
+[Fly.io](https://fly.io). With its [command line tool](https://fly.io/docs/flyctl/install/), from this folder:
+
+```sh
+fly auth login
+fly apps create livedocs-sync        # names are shared by everyone, so it may be taken
+fly secrets set SYNC_SECRET=...      # 64 characters from: openssl rand -hex 32
+fly deploy --ha=false                # one machine, never two
+```
+
+If you pick another name, change `app` in `fly.toml` first. Check it with
+`curl https://livedocs-sync.fly.dev/healthz`, then give the Next app the same `SYNC_SECRET` and
+`NEXT_PUBLIC_SYNC_URL=https://livedocs-sync.fly.dev`, and deploy it again: the address is built in.
+
+- Sites that may connect are in `fly.toml`, under `SYNC_ALLOWED_ORIGINS`.
+- A new version takes the server down for a moment. Browsers keep what people type and reconnect.
+- Fly.io copies the disk every day and keeps each copy for 5 days, so a deleted session can stay in a
+  copy for that long.
+- Long replays are compressed by Fly.io. On another host, turn compression on there.
+
 ## Tests
 
 ```sh

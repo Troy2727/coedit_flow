@@ -1,0 +1,36 @@
+# Hosting on Fly.io. The steps are in README.md.
+app = "livedocs-sync"
+primary_region = "iad" # close to Vercel's default region
+
+# Enough to send everyone away and finish saving (see main.go)
+kill_signal = "SIGTERM"
+kill_timeout = 20
+
+[env]
+  SYNC_ALLOWED_ORIGINS = "https://coeditflow.vercel.app"
+  SYNC_DB = "/data/sync.db"
+  PORT = "8787"
+  GOMEMLIMIT = "200MiB" # of the machine's 256
+
+# Never more than one machine: the rooms live in its memory and the database on its disk
+[mounts]
+  source = "sync_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = false
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    grace_period = "10s"
+    interval = "30s"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
