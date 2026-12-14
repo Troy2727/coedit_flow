@@ -239,7 +239,8 @@ export class ReplayView {
         if (!caret) return;
         const x = caret.left - box.getBoundingClientRect().left + box.scrollLeft;
         const gutter = contentDOM.offsetLeft; // covers what's behind it
-        if (x < width - 40) this.goal.left = 0;
+        const isFinished = this.index === this.replay.frames.length - 1; // then the code is there to read, from the start of its lines
+        if (isFinished || x < width - 40) this.goal.left = 0;
         else if (x < this.goal.left + gutter || x > this.goal.left + width - 40) this.goal.left = x - width + 120;
       },
       write: () => this.scroll(),

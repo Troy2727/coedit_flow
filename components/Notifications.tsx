@@ -3,7 +3,6 @@
 import { useInboxNotifications, useUnreadInboxNotificationsCount } from '@liveblocks/react/suspense';
 import { InboxNotification, InboxNotificationList, LiveblocksUiConfig } from '@liveblocks/react-ui';
 import { Bell } from 'lucide-react';
-import Image from 'next/image';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 /** Bell icon with a dot for unread notifications; opens the unread list. */
@@ -37,16 +36,12 @@ export default function Notifications() {
                   textMention: (props) => <InboxNotification.TextMention {...props} showRoomName={false} />,
                   // Sent by updateDocumentAccess when someone shares a document with you.
                   $documentAccess: (props) => {
-                    const { title, avatar } = props.inboxNotification.activities[0].data;
+                    const { title, email } = props.inboxNotification.activities[0].data;
                     return (
                       <InboxNotification.Custom
                         {...props}
                         title={title as string}
-                        aside={
-                          <InboxNotification.Icon className="bg-transparent">
-                            <Image src={(avatar as string) || ''} alt="" width={36} height={36} className="rounded-full" />
-                          </InboxNotification.Icon>
-                        }
+                        aside={<InboxNotification.Avatar userId={email as string} />}
                       >
                         {props.children}
                       </InboxNotification.Custom>

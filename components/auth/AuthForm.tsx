@@ -114,13 +114,17 @@ export default function AuthForm({
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition hover:brightness-110 disabled:opacity-60"
-        >
-          {submitLabel}
-        </button>
+        <div>
+          {/* Clerk puts its "verify you are human" box here when it has doubts about someone signing up */}
+          <div id="clerk-captcha" />
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-full rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition hover:brightness-110 disabled:opacity-60"
+          >
+            {submitLabel}
+          </button>
+        </div>
       </form>
 
       {switchPrompt && (

@@ -42,10 +42,10 @@ function useHighlightedRange(): [Range | null, (range: Range | null) => void] {
 /** A "Comment" button that follows highlighted text and opens the Liveblocks composer. */
 function CommentButton({ range, onOpened }: { range: Range; onOpened: () => void }) {
   const [editor] = useLexicalComposerContext();
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles, middlewareData } = useFloating({
     strategy: 'fixed',
     placement: 'bottom',
-    middleware: [offset(10), flip({ padding: EDGE_PADDING }), shift({ padding: EDGE_PADDING }), hide({ padding: EDGE_PADDING })],
+    middleware: [offset(10), flip({ padding: EDGE_PADDING }), shift({ padding: EDGE_PADDING }), hide()],
     whileElementsMounted: (reference, floating, update) =>
       autoUpdate(reference, floating, update, { animationFrame: true }),
   });
@@ -59,8 +59,14 @@ function CommentButton({ range, onOpened }: { range: Range; onOpened: () => void
     if (editor.dispatchCommand(OPEN_FLOATING_COMPOSER_COMMAND, undefined)) onOpened();
   };
 
+  // The highlighted text can disappear when someone else changes that line
+  const isTextGone = middlewareData.hide?.referenceHidden;
+
   return createPortal(
-    <div ref={refs.setFloating} style={{ ...floatingStyles, minWidth: 'max-content' }}>
+    <div
+      ref={refs.setFloating}
+      style={{ ...floatingStyles, minWidth: 'max-content', visibility: isTextGone ? 'hidden' : undefined }}
+    >
       <div className="floating-toolbar">
         <Hint label="Comment">
           <button type="button" className="floating-toolbar-btn" aria-label="Comment" onClick={openComposer}>

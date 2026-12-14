@@ -10,7 +10,7 @@ const fullName = (u: { firstName: string | null; lastName: string | null }) => `
 export async function getClerkUsers({ userIds }: { userIds: string[] }) {
   try {
     if (!(await currentUser())) throw new Error('You must be signed in');
-    const { data } = await clerkClient.users.getUserList({ emailAddress: userIds });
+    const { data } = await clerkClient.users.getUserList({ emailAddress: userIds, limit: userIds.length });
     const byEmail = new Map(
       data.map((u) => {
         const email = u.emailAddresses[0].emailAddress;

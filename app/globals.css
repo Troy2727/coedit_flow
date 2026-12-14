@@ -145,9 +145,11 @@
 .lb-comment-body,
 .lb-dropdown-item,
 .lb-dropdown-item-icon,
+.lb-attachment-name,
 .lb-composer-editor { color: #fff; }
 .lb-comment-date,
 .lb-comment-author,
+.lb-attachment-description,
 .lb-inbox-notification-date,
 .lb-lexical-mention-suggestion-user,
 .lb-composer-suggestions-list-item,

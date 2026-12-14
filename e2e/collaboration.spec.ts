@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, WebSocketRoute } from '@playwright/test';
 
 import { createDocument, editorOf, expect, openAs, test, waitForEditor } from './helpers';
 import { GUEST, OWNER } from './test-users';
@@ -156,6 +156,100 @@ test('comments survive the same brief denial without crashing the page', async (
   await guest.context.close();
 });
 
+/**
+ * Makes the page's live connection read-only for as long as `isReadOnly` says so, like
+ * Liveblocks' realtime servers do for up to about a minute after a role change.
+ */
+async function limitConnection(page: Page, isReadOnly: () => boolean) {
+  const sockets: WebSocketRoute[] = [];
+  await page.routeWebSocket(/liveblocks\.io\/v\d+\?roomId=/, (socket) => {
+    sockets.push(socket);
+    const readOnly = isReadOnly();
+    socket.connectToServer().onMessage((message) => {
+      socket.send(readOnly ? String(message).replace('"scopes":["room:write"]', '"scopes":["room:read"]') : message);
+    });
+  });
+  return sockets;
+}
+
+test('a new editor can type once their connection allows it, so nothing is lost', async ({ page, browser }) => {
+  const roomId = await createDocument(page);
+  await invite(page, GUEST.email, 'can edit');
+
+  // Regression: the editor was open for typing at once, but nothing typed was ever sent
+  const guest = await openAs(browser, GUEST);
+  let readOnly = true;
+  await limitConnection(guest.page, () => readOnly);
+  await guest.page.goto(`/documents/${roomId}`);
+  await waitForEditor(guest.page);
+  await expect(guest.page.getByText('Turning on your edit access')).toBeVisible();
+  await expect(editorOf(guest.page)).toHaveAttribute('contenteditable', 'false');
+  await expect(guest.page.getByRole('button', { name: 'Insert image' })).toHaveCount(0);
+
+  readOnly = false;
+  await expect(editorOf(guest.page)).toHaveAttribute('contenteditable', 'true', { timeout: 120_000 });
+  await expect(guest.page.getByText('Turning on your edit access')).toHaveCount(0);
+  await editorOf(guest.page).click();
+  await guest.page.keyboard.type('Nothing is lost.', { delay: 20 });
+  await expect(editorOf(page)).toContainText('Nothing is lost.');
+
+  await guest.context.close();
+});
+
+test('an editor made a viewer with the document open can’t type any more', async ({ page, browser }) => {
+  const roomId = await createDocument(page);
+  await invite(page, GUEST.email, 'can edit');
+
+  const guest = await openAs(browser, GUEST);
+  let readOnly = false;
+  const sockets = await limitConnection(guest.page, () => readOnly);
+  await guest.page.goto(`/documents/${roomId}`);
+  await waitForEditor(guest.page);
+  await expect(editorOf(guest.page)).toHaveAttribute('contenteditable', 'true', { timeout: 120_000 });
+
+  await page.getByRole('button', { name: /share/i }).first().click();
+  const collaborator = page.getByRole('dialog').getByRole('listitem').filter({ hasText: GUEST.email });
+  await collaborator.getByRole('combobox').click();
+  await page.getByRole('option', { name: 'can view' }).click();
+  await expect(collaborator.getByText('updating...')).toHaveCount(0);
+
+  // The open page finds out when its connection comes back
+  readOnly = true;
+  await sockets.at(-1)!.close();
+  await expect(guest.page.getByText('View only')).toBeVisible({ timeout: 30_000 });
+  await expect(editorOf(guest.page)).toHaveAttribute('contenteditable', 'false');
+
+  await guest.context.close();
+});
+
+test('the comment button hides when someone else changes the selected text', async ({ page, browser }) => {
+  const roomId = await createDocument(page);
+  await invite(page, GUEST.email, 'can edit');
+  await editorOf(page).click();
+  await page.keyboard.type('Pick one word here', { delay: 20 });
+
+  const guest = await openAs(browser, GUEST);
+  await guest.page.goto(`/documents/${roomId}`);
+  await waitForEditor(guest.page);
+  await expect(editorOf(guest.page)).toContainText('Pick one word here');
+
+  // Regression: once the focus had left the text, the button jumped to the corner and covered the logo
+  await editorOf(page).getByText('Pick one word here').dblclick();
+  const commentButton = page.locator('.floating-toolbar');
+  await expect(commentButton).toBeVisible();
+  await page.getByRole('button', { name: 'Version history' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await editorOf(guest.page).click();
+  await guest.page.keyboard.press('ControlOrMeta+a');
+  await guest.page.keyboard.press('ControlOrMeta+b');
+  await expect(editorOf(page).locator('strong')).toHaveText('Pick one word here');
+  await expect(commentButton).toBeHidden();
+
+  await guest.context.close();
+});
+
 test('a table inserted by one editor syncs to the other', async ({ page, browser }) => {
   const roomId = await createDocument(page);
   await invite(page, GUEST.email, 'can edit');
@@ -281,8 +375,11 @@ test('version history saves, previews, and restores a version', async ({ page })
 
   // Liveblocks snapshots lag live edits by a few seconds and the UI then asks
   // to "try again in a few seconds", so retry the way a user would.
+  const save = dialog.getByRole('button', { name: 'Save current version' });
   await expect(async () => {
-    await dialog.getByRole('button', { name: 'Save current version' }).click();
+    await save.click();
+    // It says "Saving..." until the new version is in the list
+    await expect(save).toBeVisible({ timeout: 40_000 });
     await expect(dialog.getByText('Version one text').first()).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 60_000, intervals: [2_000, 3_000, 5_000] });
   await page.keyboard.press('Escape');

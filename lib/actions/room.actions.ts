@@ -127,7 +127,10 @@ export const getDocument = async ({ roomId, userId }: { roomId: string; userId: 
 export const getDocuments = async (email: string) =>
   attempt('list documents', async () => {
     if (email !== (await signedInEmail())) throw new AccessDenied('You can only list your own documents');
-    return parseStringify(await liveblocks.getRooms({ userId: email }));
+    // Liveblocks lists rooms in pages; a single page would hide the older documents
+    const rooms = [];
+    for await (const room of liveblocks.iterRooms({ userId: email }, { pageSize: 100 })) rooms.push(room);
+    return parseStringify(rooms);
   });
 
 export const updateDocument = async (roomId: string, title: string) =>
@@ -168,7 +171,6 @@ async function notifyAccessGranted({ roomId, email, userType, updatedBy }: Share
         userType,
         title: `You have been granted ${userType} access to the document by ${updatedBy.name}`,
         updatedBy: updatedBy.name,
-        avatar: updatedBy.avatar,
         email: updatedBy.email,
       },
     })
@@ -229,7 +231,7 @@ export const createVersionSnapshot = async (roomId: string) =>
     // but the API returns { id }; accept both.
     const id = snapshot?.data?.id ?? (snapshot as unknown as { id?: string })?.id;
     if (!id) throw new Error(`no version created: ${JSON.stringify(snapshot)}`);
-    return parseStringify(snapshot);
+    return { id };
   });
 
 export const deleteDocument = async (roomId: string) => {

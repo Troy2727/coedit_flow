@@ -33,7 +33,7 @@ export default async function Home({ searchParams }: SearchParamProps) {
   if (!user) redirect('/modern-sign-in');
   const email = user.emailAddresses[0].emailAddress;
 
-  const rooms: RoomSummary[] = (await getDocuments(email))?.data ?? [];
+  const rooms: RoomSummary[] = (await getDocuments(email)) ?? [];
   const query = typeof searchParams.q === 'string' ? searchParams.q.trim() : '';
   const shown = rooms
     .filter((room) => room.metadata.title.toLowerCase().includes(query.toLowerCase()))

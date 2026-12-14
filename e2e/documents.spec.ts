@@ -28,6 +28,18 @@ test('renamed documents can be found with search', async ({ page }) => {
   await expect(page.getByText(/No documents match/)).toBeVisible();
 });
 
+test('older documents are still found when there are many newer ones', async ({ page }) => {
+  await createDocument(page);
+  const title = `Oldest ${Date.now()}`;
+  await renameDocument(page, title);
+  // Liveblocks lists 20 documents at a time, so now the oldest one is on the second page
+  const tabs = await Promise.all([1, 2, 3, 4, 5].map(() => page.context().newPage()));
+  for (let i = 0; i < 4; i++) await Promise.all(tabs.map((tab) => createDocument(tab)));
+
+  await page.goto(`/?q=${encodeURIComponent(title)}`);
+  await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
+});
+
 test('owners can delete a document from the home page', async ({ page }) => {
   await createDocument(page);
   const title = `Delete me ${Date.now()}`;
