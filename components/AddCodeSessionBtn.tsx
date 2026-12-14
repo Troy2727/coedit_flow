@@ -23,11 +23,11 @@ export default function AddCodeSessionBtn() {
       type="button"
       onClick={create}
       disabled={creating}
-      className="flex gap-1 border border-dark-500 bg-dark-350 shadow-md hover:bg-dark-500"
+      className="glass h-12 gap-2 rounded-xl px-5 text-base font-semibold hover:bg-white/[0.16] sm:h-11"
       aria-label="New code session"
     >
-      <SquareCode className="size-6" aria-hidden />
-      <span className="hidden sm:block">New code session</span>
+      <SquareCode className="size-5" aria-hidden />
+      Code session
     </Button>
   );
 }

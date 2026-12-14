@@ -12,6 +12,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { linkFields, type LinkKind, linkPath, signPass } from '../codeSessions';
 import { liveblocks } from '../liveblocks';
+import { MAX_PREVIEW } from '../preview';
 import { getAccessType, parseStringify } from '../utils';
 
 class AccessDenied extends Error {}
@@ -139,6 +140,15 @@ export const updateDocument = async (roomId: string, title: string) =>
     const room = await liveblocks.updateRoom(roomId, { metadata: { title } });
     revalidatePath(`/documents/${roomId}`);
     return parseStringify(room);
+  });
+
+/** Saves what the card on the home page shows. */
+export const savePreview = async (roomId: string, preview: string, timeline = '') =>
+  attempt('save a preview', async () => {
+    await roomFor(roomId, 'editor');
+    const metadata = { preview: String(preview).slice(0, MAX_PREVIEW), timeline: String(timeline).slice(0, MAX_PREVIEW) || null };
+    await liveblocks.updateRoom(roomId, { metadata });
+    return true;
   });
 
 export const updateDocumentAccess = async ({ roomId, email, userType, updatedBy }: ShareDocumentParams) =>

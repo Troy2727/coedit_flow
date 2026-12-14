@@ -50,13 +50,17 @@
   .loader { @apply flex size-full h-screen items-center justify-center gap-3 text-white; }
 
   /* ---------- Home: the document list */
-  .home-container { @apply relative flex min-h-screen w-full flex-col items-center gap-5 sm:gap-10; }
-  .document-list-container { @apply mb-10 flex w-full flex-col items-center gap-10 px-5; }
-  .document-list-title { @apply flex w-full max-w-[730px] items-end justify-between; }
-  .document-ul { @apply flex w-full max-w-[730px] flex-col gap-5; }
-  .document-list-item { @apply flex items-center justify-between gap-4 rounded-lg bg-doc bg-cover p-5 shadow-xl; }
-  .document-list-empty {
-    @apply flex w-full max-w-[730px] flex-col items-center justify-center gap-5 rounded-lg bg-dark-200 px-10 py-8;
+  .home-glow {
+    background:
+      radial-gradient(60rem 34rem at 8% 12%, #1d4fc466, transparent 70%),
+      radial-gradient(54rem 36rem at 96% 46%, #1791b84d, transparent 70%),
+      radial-gradient(50rem 30rem at 35% 105%, #3a46c94d, transparent 70%);
+  }
+  /* No blur: what is behind these is smooth already, and blurring every card makes phones slow */
+  .glass {
+    background-color: rgb(255 255 255 / 0.09);
+    background-image: linear-gradient(135deg, rgb(255 255 255 / 0.07), rgb(0 0 0 / 0.12));
+    border: 1px solid rgb(255 255 255 / 0.13);
   }
 
   /* ---------- An open document */

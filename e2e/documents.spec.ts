@@ -22,10 +22,22 @@ test('renamed documents can be found with search', async ({ page }) => {
 
   await page.goto(`/?q=${encodeURIComponent(title)}`);
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
-  await expect(page.getByLabel('Search documents')).toHaveValue(title);
+  await expect(page.getByLabel('Search your work')).toHaveValue(title);
 
   await page.goto('/?q=no-document-has-this-title');
-  await expect(page.getByText(/No documents match/)).toBeVisible();
+  await expect(page.getByText(/Nothing matches/)).toBeVisible();
+});
+
+test('the card on the home page shows how the document starts', async ({ page }) => {
+  const roomId = await createDocument(page);
+  await page.locator('.editor-input').click();
+  await page.keyboard.type('# Launch plan\nWe open on March 3.');
+  await page.waitForTimeout(8000); // it saves what the card shows a few seconds after typing
+
+  await page.goto('/');
+  const card = page.getByRole('listitem').filter({ has: page.locator(`a[href="/documents/${roomId}"]`) });
+  await expect(card.getByText('Launch plan')).toBeVisible();
+  await expect(card.getByText('We open on March 3.')).toBeVisible();
 });
 
 test('older documents are still found when there are many newer ones', async ({ page }) => {
@@ -46,8 +58,11 @@ test('owners can delete a document from the home page', async ({ page }) => {
   await renameDocument(page, title);
 
   await page.goto(`/?q=${encodeURIComponent(title)}`);
-  const row = page.locator('.document-list-item', { hasText: title });
-  await row.getByAltText('delete').click();
+  // Not by role: an open dialog hides the list from those, so the row would seem gone
+  const row = page.locator('li').filter({ hasText: title });
+  await row.getByRole('button', { name: /^More for/ }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Delete document' })).toBeVisible();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
 
   await expect(row).toHaveCount(0);

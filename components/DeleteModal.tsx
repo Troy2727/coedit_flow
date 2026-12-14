@@ -17,8 +17,8 @@ import { deleteDocument } from '@/lib/actions/room.actions';
 import Hint from './Hint';
 import { Button } from './ui/button';
 
-/** Trash button with a confirmation dialog. Only the owner sees it; the server checks again. */
-export function DeleteModal({ roomId }: DeleteModalProps) {
+/** The question, its buttons, and what happens next. Starts over each time the dialog opens. */
+function Question({ roomId, what }: DeleteModalProps & { what: string }) {
   const [step, setStep] = useState<'asking' | 'deleting' | 'failed'>('asking');
 
   async function confirm() {
@@ -28,7 +28,42 @@ export function DeleteModal({ roomId }: DeleteModalProps) {
   }
 
   return (
-    <Dialog onOpenChange={(open) => open && setStep('asking')}>
+    <>
+      <DialogHeader>
+        <span className="mb-4 flex size-12 items-center justify-center rounded-full bg-red-500/15">
+          <Trash2 className="size-6 text-red-400" aria-hidden />
+        </span>
+        <DialogTitle>Delete {what}</DialogTitle>
+        <DialogDescription>
+          Are you sure you want to delete this {what}? This action cannot be undone.
+        </DialogDescription>
+      </DialogHeader>
+      {step === 'failed' && <p role="alert" className="text-sm text-[#ff9ca2]">That didn&apos;t work. Please try again.</p>}
+      <DialogFooter className="mt-5">
+        <DialogClose asChild>
+          <Button className="w-full bg-dark-400 text-white">Cancel</Button>
+        </DialogClose>
+        <Button variant="destructive" onClick={confirm} disabled={step === 'deleting'} className="gradient-red w-full">
+          {step === 'deleting' ? 'Deleting...' : 'Delete'}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+/** Asks before deleting. Goes inside a Dialog. */
+export function DeleteDialog({ roomId, what = 'document' }: DeleteModalProps & { what?: string }) {
+  return (
+    <DialogContent className="shad-dialog">
+      <Question roomId={roomId} what={what} />
+    </DialogContent>
+  );
+}
+
+/** Trash button with a confirmation dialog. Only the owner sees it; the server checks again. */
+export function DeleteModal({ roomId }: DeleteModalProps) {
+  return (
+    <Dialog>
       <Hint label="Delete document">
         <DialogTrigger asChild>
           <Button className="min-w-9 rounded-xl bg-transparent p-2 transition-all">
@@ -37,26 +72,7 @@ export function DeleteModal({ roomId }: DeleteModalProps) {
           </Button>
         </DialogTrigger>
       </Hint>
-      <DialogContent className="shad-dialog">
-        <DialogHeader>
-          <span className="mb-4 flex size-12 items-center justify-center rounded-full bg-red-500/15">
-            <Trash2 className="size-6 text-red-400" aria-hidden />
-          </span>
-          <DialogTitle>Delete document</DialogTitle>
-          <DialogDescription>
-            Are you sure you want to delete this document? This action cannot be undone.
-          </DialogDescription>
-        </DialogHeader>
-        {step === 'failed' && <p role="alert" className="text-sm text-[#ff9ca2]">That didn&apos;t work. Please try again.</p>}
-        <DialogFooter className="mt-5">
-          <DialogClose asChild>
-            <Button className="w-full bg-dark-400 text-white">Cancel</Button>
-          </DialogClose>
-          <Button variant="destructive" onClick={confirm} disabled={step === 'deleting'} className="gradient-red w-full">
-            {step === 'deleting' ? 'Deleting...' : 'Delete'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+      <DeleteDialog roomId={roomId} />
     </Dialog>
   );
 }

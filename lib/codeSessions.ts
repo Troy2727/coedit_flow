@@ -1,5 +1,6 @@
 import { clerkClient } from '@clerk/nextjs/server';
 import { LiveblocksError, type RoomData } from '@liveblocks/node';
+import { unstable_noStore as noStore } from 'next/cache';
 import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import { liveblocks } from './liveblocks';
 import { getCursorColor } from './utils';
@@ -18,6 +19,7 @@ export const codeSessionsEnabled = Boolean(process.env.SYNC_SECRET && process.en
 
 /** The room of a code session, or undefined if there is no such session. */
 export async function findSession(id: string): Promise<RoomData | undefined> {
+  noStore(); // a kept copy would still have the links from before the host changed them
   if (!codeSessionsEnabled) return undefined;
   try {
     const room = await liveblocks.getRoom(id);
