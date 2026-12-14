@@ -18,21 +18,22 @@ export function cursorIndex(text: Y.Text, position: unknown): number | null {
   }
 }
 
-/** A colored line with a name that fades when its owner stops moving. */
-class PersonCursor extends WidgetType {
-  constructor(private person: Participant, private atLineEnd: boolean, private movedAt: number) {
+/** A colored line with a name that fades when its owner stops moving. `style` can change when the name shows. */
+export class PersonCursor extends WidgetType {
+  constructor(private person: Pick<Participant, 'name' | 'color'>, private atLineEnd: boolean, private movedAt: number, private style = '') {
     super();
   }
 
   // A new movedAt makes a new element, and that starts the fading over
   eq(other: PersonCursor) {
     const { name, color } = other.person;
-    return name === this.person.name && color === this.person.color && other.atLineEnd === this.atLineEnd && other.movedAt === this.movedAt;
+    const isSamePerson = name === this.person.name && color === this.person.color;
+    return isSamePerson && other.atLineEnd === this.atLineEnd && other.movedAt === this.movedAt && other.style === this.style;
   }
 
   toDOM() {
     const line = document.createElement('span');
-    line.className = this.atLineEnd ? 'cm-person cm-person-at-end' : 'cm-person';
+    line.className = `cm-person ${this.atLineEnd ? 'cm-person-at-end' : ''} ${this.style}`;
     line.style.setProperty('--person', this.person.color);
     line.setAttribute('aria-hidden', 'true');
     line.appendChild(document.createElement('span')).textContent = this.person.name;

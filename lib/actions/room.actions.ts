@@ -9,7 +9,7 @@ import { nanoid } from 'nanoid';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { joinPath, signPass } from '../codeSessions';
+import { linkFields, type LinkKind, linkPath, signPass } from '../codeSessions';
 import { liveblocks } from '../liveblocks';
 import { getAccessType, parseStringify } from '../utils';
 
@@ -74,23 +74,24 @@ export const createCodeSession = async () =>
     return room.id;
   });
 
-/** Where a code session's join link leads right now, or null while it is off. */
-export const getJoinLink = async (roomId: string) =>
-  attempt('read the join link', async () => {
-    const { link } = (await roomFor(roomId, 'creator')).metadata;
-    return link ? joinPath(roomId, link as string) : null;
-  });
+const readLink = (kind: LinkKind, roomId: string) =>
+  attempt(`read the ${kind} link`, async () => linkPath(kind, await roomFor(roomId, 'creator')));
 
-/** Turns the join link off, or on with a new one, and returns it. Links that were turned off never work again. */
-export const setJoinLink = async (roomId: string, on: boolean) =>
-  attempt('change the join link', async () => {
+const changeLink = (kind: LinkKind, roomId: string, on: boolean) =>
+  attempt(`change the ${kind} link`, async () => {
     await roomFor(roomId, 'creator');
-    const link = on ? nanoid() : null;
-    await liveblocks.updateRoom(roomId, { metadata: { link } });
-    return link && joinPath(roomId, link);
+    return linkPath(kind, await liveblocks.updateRoom(roomId, { metadata: { [linkFields[kind]]: on ? nanoid() : null } }));
   });
 
-/** Locks a code session for everyone, for good, and turns its join link off. */
+/** Where a code session's link leads right now, or null while it is off. */
+export const getJoinLink = async (roomId: string) => readLink('join', roomId);
+export const getReplayLink = async (roomId: string) => readLink('replay', roomId);
+
+/** Turns a link off, or on with a new one, and returns it. Links that were turned off never work again. */
+export const setJoinLink = async (roomId: string, on: boolean) => changeLink('join', roomId, on);
+export const setReplayLink = async (roomId: string, on: boolean) => changeLink('replay', roomId, on);
+
+/** Locks a code session for everyone, for good, and turns its join link off. From then on, its page is the replay. */
 export const endCodeSession = async (roomId: string) =>
   attempt('end a code session', async () => {
     const room = await roomFor(roomId, 'creator');
@@ -103,6 +104,7 @@ export const endCodeSession = async (roomId: string) =>
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`the sync server answered ${response.status}`);
+    await liveblocks.updateRoom(roomId, { metadata: { ended: 'yes' } });
     return true;
   });
 

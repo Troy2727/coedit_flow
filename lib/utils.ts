@@ -53,6 +53,38 @@ export const cursorColors = {
 
 export const brightColors = Object.values(cursorColors);
 
+/** Lighter versions, for thin lines on the dark page. Color-blind people can tell these apart too. */
+export const lightColors: Record<string, string> = {
+  [cursorColors.Blue]: '#74B0FF',
+  [cursorColors.Violet]: '#A15CF6',
+  [cursorColors.Pink]: '#F04C84',
+  [cursorColors.Red]: '#F04E50',
+  [cursorColors.Orange]: '#FFA55E',
+  [cursorColors.Emerald]: '#48F2C2',
+  [cursorColors.Teal]: '#57F4D6',
+  [cursorColors.Sky]: '#69B9F5',
+  [cursorColors.Purple]: '#AA58F3',
+  [cursorColors.Rose]: '#F7486C',
+  [cursorColors.Amber]: '#FFB32E',
+  [cursorColors.Green]: '#8BF3B0',
+};
+
+// Next to each other, these look like the same color
+const { Blue, Sky, Violet, Purple, Pink, Rose, Red, Orange, Amber, Emerald, Teal, Green } = cursorColors;
+const lookAlikes = [[Blue, Sky], [Violet, Purple], [Pink, Rose, Red], [Orange, Amber], [Emerald, Teal, Green]];
+export const looksLike = (a: string) => (b: string) => lookAlikes.some((group) => group.includes(a) && group.includes(b));
+
+/** Colors tell people apart, so this is the wanted color if it stands out from the used ones, or else a free one. */
+export function pickColor(wanted: string, used: string[]): string {
+  const isSame = (a: string) => (b: string) => a === b;
+  // With more than five people some will look alike, but still no two are the same
+  for (const clashes of [looksLike, isSame]) {
+    const free = [wanted, ...brightColors].find((color) => !used.some(clashes(color)));
+    if (free) return free;
+  }
+  return wanted;
+}
+
 /** The user's saved cursor color, or a stable default picked from their id. */
 export function getCursorColor(userId: string, savedColor: unknown): string {
   if (typeof savedColor === 'string' && brightColors.includes(savedColor)) return savedColor;

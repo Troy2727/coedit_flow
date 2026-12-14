@@ -53,6 +53,11 @@ async function join(page: Page, name: string) {
   await expect(editor(page)).toBeVisible();
 }
 
+async function endSession(page: Page) {
+  await page.getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click();
+}
+
 test('a guest joins with a link and a name, and both see each other type', async ({ page, browser }) => {
   await startSession(page);
   await editor(page).fill('const answer = 42;');
@@ -147,27 +152,59 @@ test('the owner turns the join link off, and old links stay dead', async ({ page
   await join(guest, 'Theo');
 });
 
-test('ending a session locks the code for everyone', async ({ page, browser }) => {
+test('ending a session opens the replay for everyone', async ({ page, browser }) => {
   await startSession(page);
   const link = await getJoinLink(page);
   const guest = await openAsGuest(browser, link);
   await join(guest, 'Theo');
-  await editor(guest).fill('done');
-  await expect.poll(() => codeOn(page)).toBe('done');
+  await editor(page).pressSequentially('one ');
+  await expect.poll(() => codeOn(guest)).toBe('one ');
+  await editor(guest).press('ControlOrMeta+End');
+  await editor(guest).pressSequentially('two');
+  await expect.poll(() => codeOn(page)).toBe('one two');
 
   // Only the owner can end it
   await expect(guest.getByRole('button', { name: 'End session' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'End session' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click();
+  await endSession(page);
 
-  for (const person of [page, guest]) {
-    await expect(person.getByText('This session has ended. The code is locked.')).toBeVisible();
-    await expect(editor(person)).toHaveAttribute('contenteditable', 'false');
-    expect(await codeOn(person)).toBe('done');
-  }
-  await editor(guest).press('ControlOrMeta+z');
-  expect(await codeOn(guest)).toBe('done');
+  // For the owner it plays by itself, up to the last change
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 30_000 });
+  expect(await codeOn(page)).toBe('one two');
+
+  // The guest can go back to the empty page and forward again, but not change anything
+  await expect.poll(() => codeOn(guest)).toBe('one two');
+  await expect(guest.getByRole('list', { name: 'People' }).getByRole('button')).toHaveText([/^Olivia/, /^Theo/]);
+  await guest.getByRole('button', { name: 'Back 5 edits' }).click();
+  await expect.poll(() => codeOn(guest)).toBe('');
+  await guest.keyboard.press('Shift+ArrowRight');
+  await expect.poll(() => codeOn(guest)).toBe('one two');
+  await expect(editor(guest)).toHaveAttribute('contenteditable', 'false');
 
   const late = await openAsGuest(browser, link);
   await expect(late.getByRole('heading', { name: "This link doesn't work any more" })).toBeVisible();
+});
+
+test('anyone with the replay link can watch, until the owner turns it off', async ({ page, browser }) => {
+  await startSession(page);
+  await editor(page).fill('const answer = 42;');
+  await endSession(page);
+
+  await page.getByRole('button', { name: 'Share replay' }).click();
+  const link = page.getByLabel('Replay link');
+  await expect(link).toHaveValue('The link is off');
+  const linkSwitch = page.getByRole('switch', { name: 'Anyone with the link can watch' });
+  await linkSwitch.click();
+  await expect(link).toHaveValue(/\/replay\//);
+
+  // No account and no name needed
+  const visitor = await openAsGuest(browser, await link.inputValue());
+  await expect(visitor.getByRole('slider', { name: 'Replay position' })).toBeVisible();
+  expect(await codeOn(visitor)).toBe('const answer = 42;');
+  await expect(visitor.getByRole('button', { name: /Rename|Share/ })).toHaveCount(0);
+
+  await linkSwitch.click();
+  await expect(link).toHaveValue('The link is off');
+  await visitor.reload();
+  await expect(visitor.getByRole('heading', { name: "This link doesn't work any more" })).toBeVisible();
 });

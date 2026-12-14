@@ -11,8 +11,9 @@ export default authMiddleware({
     '/modern-sign-up(.*)',
     '/sso-callback(.*)',
     '/api/liveblocks-auth',
-    // Guests join code sessions without an account; the join link is checked instead
+    // Guests join code sessions and watch replays without an account; the link is checked instead
     '/join/(.*)',
+    '/replay/(.*)',
     '/api/code-sessions/(.*)',
   ],
 });

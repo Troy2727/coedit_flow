@@ -1,34 +1,42 @@
 'use client';
 
-import { Loader2, Lock } from 'lucide-react';
-import Image from 'next/image';
-import Link from 'next/link';
+import { Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toast, Toaster } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { CodeConnection, type CodeState, type Guest, passRequester } from '@/lib/codeConnection';
-import DocumentTitle from '../DocumentTitle';
+import { CodeConnection, type CodeState, type GetPass, type Guest, passRequester } from '@/lib/codeConnection';
+import type { Host } from '@/lib/codeSessions';
+import Avatar from '../Avatar';
 import CodeEditor from './CodeEditor';
 import EndSession from './EndSession';
 import InviteLink from './InviteLink';
+import Notice from './Notice';
+import Replay from './Replay';
+import SessionHeader from './SessionHeader';
 
 type Props = {
   roomId: string;
   title: string;
+  host: Host;
   /** Only for people without an account. */
   guest?: Guest;
-  /** Only for the owner: the current join link, or null while it is off. */
+  /** Only for the owner: where these links lead now, or null while they are off. */
   joinPath?: string | null;
+  replayPath?: string | null;
+  ended?: boolean;
   onLeave?: () => void;
 };
 
-/** A live code session: the shared editor, who is here, and the owner's controls. */
+/** A code session: live until its owner ends it, and its replay from then on. */
 export default function CodeSession(props: Props) {
-  const { roomId, guest } = props;
+  const { roomId, title, host, guest, replayPath } = props;
+  const [wasOver] = useState(props.ended);
+  // Kept for the replay too, because it remembers that a guest was let in
+  const [getPass] = useState(() => passRequester(roomId, guest));
   const [connection, setConnection] = useState<CodeConnection>();
 
   useEffect(() => {
-    const getPass = passRequester(roomId, guest);
+    if (wasOver) return;
     let current: CodeConnection;
     const open = () => {
       current = new CodeConnection(roomId, getPass, open);
@@ -36,70 +44,36 @@ export default function CodeSession(props: Props) {
     };
     open();
     return () => current.close();
-  }, [roomId, guest]);
+  }, [wasOver, roomId, getPass]);
 
-  return connection ? <LiveSession {...props} connection={connection} /> : null;
+  if (wasOver) return <Replay roomId={roomId} title={title} host={host} getPass={getPass} replayPath={replayPath} />;
+  return connection ? <OpenSession {...props} getPass={getPass} connection={connection} /> : null;
 }
 
-function LiveSession({ roomId, title, guest, joinPath, onLeave, connection }: Props & { connection: CodeConnection }) {
+function OpenSession({ connection, getPass, ...props }: Props & { connection: CodeConnection; getPass: GetPass }) {
   const state = useSyncExternalStore(connection.subscribe, connection.getState);
-  useJoinedMessages(state);
-  const isOwner = joinPath !== undefined;
+  const [title, setTitle] = useState(props.title);
+  const isOwner = props.joinPath !== undefined;
+  useMessages(state, props.host);
 
-  if (state.status === 'refused' && !state.ended) return <NoAccess />;
-
+  if (state.status === 'refused') {
+    return <Notice title="You can't open this session">It may have been deleted, or your access to it has changed. Ask the host for a new link.</Notice>;
+  }
   return (
-    <main className="grid h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto]">
-      <header className="flex min-h-16 items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5">
-        {guest ? <Logo /> : <Link href="/" aria-label="LiveDocs home" className="-m-1.5 p-1.5"><Logo /></Link>}
-        <div className="min-w-0 flex-1">
-          {isOwner ? (
-            <DocumentTitle roomId={roomId} initialTitle={title} canEdit onRenamed={() => {}} />
-          ) : (
-            <h1 className="document-title">{title}</h1>
-          )}
-          <p className="truncate text-[13px] text-blue-100/70">
-            {guest ? <>Joined as <span className="font-medium text-blue-100">{guest.name}</span></> : isOwner && 'You are the host'}
-          </p>
-        </div>
-        {isOwner && state.ready && !state.ended && (
-          <>
-            <InviteLink roomId={roomId} path={joinPath} />
-            <EndSession roomId={roomId} />
-          </>
-        )}
-        {onLeave && (
-          <Button onClick={onLeave} className="border border-dark-500 bg-transparent px-4 hover:bg-dark-350">
-            Leave
-          </Button>
-        )}
-      </header>
-
-      {state.ready ? (
-        <CodeEditor connection={connection} state={state} />
+    <>
+      {state.ended ? (
+        <Replay
+          roomId={props.roomId}
+          title={title}
+          host={props.host}
+          getPass={getPass}
+          replayPath={props.replayPath}
+          hasHome={!props.guest}
+          startsPlaying={isOwner && state.ready && !window.matchMedia('(prefers-reduced-motion: reduce)').matches}
+        />
       ) : (
-        <div role="status" className="flex items-center justify-center gap-3 bg-dark-200 text-blue-100">
-          <Loader2 className="size-5 animate-spin" aria-hidden />
-          Opening the session...
-        </div>
+        <LiveSession {...props} title={title} onRenamed={setTitle} isOwner={isOwner} connection={connection} state={state} />
       )}
-
-      <footer className="flex min-h-11 items-center justify-between gap-4 px-4 py-2.5 text-sm font-medium sm:px-5">
-        {state.ended ? (
-          <p role="status" className="flex items-center gap-2">
-            <Lock className="size-4 text-blue-100" aria-hidden />
-            This session has ended. The code is locked.
-          </p>
-        ) : (
-          <>
-            <p className="flex items-center gap-2.5">
-              <span className="size-2.5 rounded-full bg-red-400" aria-hidden />
-              Recording
-            </p>
-            <SavedStatus state={state} />
-          </>
-        )}
-      </footer>
       <Toaster
         theme="dark"
         position="top-center"
@@ -110,6 +84,53 @@ function LiveSession({ roomId, title, guest, joinPath, onLeave, connection }: Pr
           className: '!inset-x-0 !mx-auto !w-max !max-w-full !rounded-xl !border-dark-500 !bg-dark-350 !px-4 !py-2.5 !font-sans !text-sm !text-white',
         }}
       />
+    </>
+  );
+}
+
+type LiveProps = Props & { onRenamed: (title: string) => void; isOwner: boolean; connection: CodeConnection; state: CodeState };
+
+/** The shared editor, who is here, and the owner's controls. */
+function LiveSession({ roomId, title, host, guest, joinPath, onLeave, onRenamed, isOwner, connection, state }: LiveProps) {
+  return (
+    <main className="grid h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto]">
+      <SessionHeader
+        roomId={roomId}
+        title={title}
+        canRename={isOwner}
+        onRenamed={onRenamed}
+        hasHome={!guest}
+        note={guest ? <>Joined as <span className="font-medium text-blue-100">{guest.name}</span></> : isOwner && 'You are the host'}
+      >
+        {isOwner && state.ready && (
+          <>
+            <InviteLink roomId={roomId} path={joinPath!} />
+            <EndSession roomId={roomId} />
+          </>
+        )}
+        {onLeave && (
+          <Button onClick={onLeave} className="border border-dark-500 bg-transparent px-4 hover:bg-dark-350">
+            Leave
+          </Button>
+        )}
+      </SessionHeader>
+
+      {state.ready ? (
+        <CodeEditor connection={connection} state={state} host={host} />
+      ) : (
+        <div role="status" className="flex items-center justify-center gap-3 bg-dark-200 text-blue-100">
+          <Loader2 className="size-5 animate-spin" aria-hidden />
+          Opening the session...
+        </div>
+      )}
+
+      <footer className="flex min-h-11 items-center justify-between gap-4 px-4 py-2.5 text-sm font-medium sm:px-5">
+        <p className="flex items-center gap-2.5">
+          <span className="size-2.5 rounded-full bg-red-400" aria-hidden />
+          Recording
+        </p>
+        <SavedStatus state={state} />
+      </footer>
     </main>
   );
 }
@@ -121,8 +142,8 @@ function SavedStatus({ state: { status, waiting } }: { state: CodeState }) {
   return <p role="status" className="text-amber-400">Reconnecting...{waiting > 0 && ` ${edits}`}</p>;
 }
 
-/** Says when someone comes in after us. The list of people shows when they leave. */
-function useJoinedMessages({ me, people }: CodeState) {
+/** Says when someone comes in after us, and when the session ends. The list of people shows when they leave. */
+function useMessages({ me, people, ready, ended }: CodeState, host: Host) {
   const greeted = useRef(new Set<string>());
   useEffect(() => {
     const us = people.find((person) => person.id === me);
@@ -130,20 +151,11 @@ function useJoinedMessages({ me, people }: CodeState) {
     for (const { id, name, color, since } of people) {
       if (since <= us.since || greeted.current.has(id)) continue;
       greeted.current.add(id);
-      toast(`${name} joined`, { icon: <span className="block size-2.5 rounded-full" style={{ backgroundColor: color }} /> });
+      toast(`${name} joined`, { icon: <Avatar color={color} photo={id === host.id ? host.photo : undefined} /> });
     }
-  }, [me, people]);
-}
+  }, [me, people, host]);
 
-const Logo = () => <Image src="/assets/icons/logo-icon.svg" alt="" width={34} height={34} />;
-
-function NoAccess() {
-  return (
-    <main className="flex h-dvh flex-col items-center justify-center gap-3 px-5 text-center">
-      <h1 className="text-28-semibold">You can&apos;t open this session</h1>
-      <p className="max-w-[44ch] text-blue-100">
-        It may have been deleted, or your access to it has changed. Ask the host for a new link.
-      </p>
-    </main>
-  );
+  useEffect(() => {
+    if (ready && ended) toast('The session has ended. This is the replay.');
+  }, [ready, ended]);
 }
