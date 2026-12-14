@@ -113,6 +113,7 @@ If you pick another name, change `app` in `fly.toml` first. Check it with
 `curl https://livedocs-sync.fly.dev/healthz`, then give the Next app the same `SYNC_SECRET` and
 `NEXT_PUBLIC_SYNC_URL=https://livedocs-sync.fly.dev`, and deploy it again: the address is built in.
 
+- Add a card to the Fly.io account, even on the Free plan. Without one, Fly.io stops the server after 5 minutes.
 - Sites that may connect are in `fly.toml`, under `SYNC_ALLOWED_ORIGINS`.
 - A new version takes the server down for a moment. Browsers keep what people type and reconnect.
 - Fly.io copies the disk every day and keeps each copy for 5 days, so a deleted session can stay in a
@@ -148,9 +149,8 @@ the client and server on one Windows 11 PC (20 logical CPUs, NVMe SSD, Go 1.27.3
 Nothing was lost at any level. Each change waits for its own write to disk before it is acked, so
 past a few hundred a second, changes queue up. Saving several changes in one write would raise that.
 
-## Before putting it online
+## Good to know
 
-- There is no limit yet on connections, rooms or changes per person.
 - Cursor messages are passed on as they are, so a client can show any name on its cursor. Names on
   saved changes come from the pass and can't be faked.
 - The server can't tell whether a change is valid Yjs data. Clients should survive one that isn't.

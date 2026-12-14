@@ -23,6 +23,9 @@
     <a href="https://lexical.dev"><img alt="Lexical" src="https://img.shields.io/badge/Lexical-050505?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMjAgMTEwIDExNSI+PHBhdGggZmlsbD0iIzc2QjZGRiIgZD0iTTIwIDU3aDIydjEwSDIwVjU3WiIvPjxwYXRoIGQ9Ik00NyA1N2gyMnYxMEg0N1Y1N1oiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNzQgNTdoOXYxMGgtOVY1N1pNMjAgNzNoMzZ2MTBIMjBWNzNaTTYxIDczaDIydjEwSDYxVjczWiIgZmlsbD0iIzc2QjZGRiIvPjxwYXRoIGQ9Ik0yMCA4OWgyMnYxMEgyMFY4OVoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNDcgODloMjJ2MTBINDdWODlaIiBmaWxsPSIjNzZCNkZGIi8+PHBhdGggZD0iTTc0IDg5aDl2MTBoLTlWODlaIiBmaWxsPSIjRkZGRkZGIi8+PHBhdGggZD0iTTAgMzdoODN2MTBIMTB2NjJoNzN2MTBIMFYzN1pNMTE4IDM3aC0xNXYxMGg1djYyaC01djEwaDE1VjM3WiIgZmlsbD0iI0ZGRkZGRiIvPjxwYXRoIGQ9Ik03OCAzMlYyMmgzMXYxMEg5OHY5MmgxMXYxMEg3OHYtMTBoMTBWMzJINzhaIiBmaWxsPSIjRkZGRkZGIi8+PC9zdmc+" /></a>
     <a href="https://liveblocks.io"><img alt="Liveblocks" src="https://img.shields.io/badge/Liveblocks-000000?style=for-the-badge" /></a>
     <a href="https://yjs.dev"><img alt="Yjs" src="https://img.shields.io/badge/Yjs-555555?style=for-the-badge" /></a>
+    <a href="https://codemirror.net"><img alt="CodeMirror 6" src="https://img.shields.io/badge/CodeMirror%206-D30707?style=for-the-badge&logo=codemirror&logoColor=white" /></a>
+    <a href="https://go.dev"><img alt="Go" src="https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white" /></a>
+    <a href="https://www.sqlite.org"><img alt="SQLite" src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" /></a>
     <a href="https://clerk.com"><img alt="Clerk 5" src="https://img.shields.io/badge/Clerk%205-6C47FF?style=for-the-badge&logo=clerk&logoColor=white" /></a>
     <a href="https://tailwindcss.com"><img alt="Tailwind CSS 3" src="https://img.shields.io/badge/Tailwind%20CSS%203-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" /></a>
     <a href="https://ui.shadcn.com"><img alt="shadcn/ui" src="https://img.shields.io/badge/shadcn%2Fui-000000?style=for-the-badge&logo=shadcnui&logoColor=white" /></a>
@@ -33,6 +36,7 @@
     <a href="https://eslint.org"><img alt="ESLint 8" src="https://img.shields.io/badge/ESLint%208-4B32C3?style=for-the-badge&logo=eslint&logoColor=white" /></a>
     <a href="https://github.com/features/actions"><img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" /></a>
     <a href="https://vercel.com"><img alt="Vercel" src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" /></a>
+    <a href="https://fly.io"><img alt="Fly.io" src="https://img.shields.io/badge/Fly.io-24175B?style=for-the-badge&logo=flydotio&logoColor=white" /></a>
   </p>
   <h1>LiveDocs</h1>
   <p><b>A real-time collaborative document editor, inspired by Google Docs.</b></p>
@@ -40,6 +44,7 @@
     Several people can edit the same document at once and see each other's cursors, comment on text,
     share with view or edit access, and roll back to earlier versions. It's built on a CRDT sync engine,
     with permissions enforced on the server and an end-to-end test suite that drives two browsers at once.
+    It also has live code sessions: write code together from a link, then replay how it was written.
   </p>
 </div>
 
@@ -101,6 +106,13 @@
 
 **🕓 Version history**
 - Save a version at any time, preview older versions read-only, and restore one for everyone
+
+**💻 Live code sessions**
+- Start a session and send the link: people join with just a name, no account needed
+- Write JavaScript, TypeScript, Python, or Go together, with live cursors and syntax colors
+- Keep typing when the connection drops; your changes are sent when it comes back
+- When the host ends the session, the code is locked and everyone gets the **replay**: play it at 1× to 8×, skip quiet time, step through the edits, and color the code by who wrote it
+- Share the replay with its own link. The host can turn either link off, and deleting a session erases its code from the server
 
 **📄 Document tools**
 - Outline sidebar built from the document's headings (click to jump)
@@ -199,6 +211,24 @@ flowchart LR
 - **The editor syncs directly with Liveblocks** over a WebSocket. The Next.js server is only involved to issue a room token and to perform privileged actions.
 - **Clerk** handles sign-in (Google, or email + password with email verification) and supplies user names and avatars.
 
+**Code sessions** use their own server, written in Go:
+
+```mermaid
+flowchart LR
+  Code["CodeMirror editor + Yjs<br/>(host or guest)"]
+  Next["Next.js server<br/>(Vercel)"]
+  Sync["Go sync server<br/>(Fly.io)"]
+  DB[("SQLite<br/>numbered changes")]
+
+  Code -- "get a one-minute pass" --> Next
+  Code <-- "WebSocket: pass, changes, cursors" --> Sync
+  Code -- "load the replay" --> Sync
+  Next -- "end or delete a session" --> Sync
+  Sync -- "save, then confirm" --> DB
+```
+
+- **The Go sync server** numbers every change in a code session, saves it, and sends it to everyone else. The same saved changes power the replay. [Its README](sync-server/README.md) covers the protocol, limits, hosting, and load test.
+
 ---
 
 ## <img src="docs/icons/search.svg" width="24" height="24" alt="" /> Engineering Highlights
@@ -206,6 +236,8 @@ flowchart LR
 - **Conflict-free real-time editing with CRDTs.** Documents are Yjs CRDTs bound to Lexical. When two people type in the same place, edits merge deterministically on every client, with no locking and no "last write wins".
 - **Authorization on the server, not just in the UI.** Next.js server actions are public HTTP endpoints, so hiding a button isn't security. Every action re-verifies the Clerk session and checks the caller's role on that room before touching data: editors can rename and share, only owners can delete, and nobody can change the owner's access. Liveblocks separately enforces room permissions on the real-time connection.
 - **One permissions model for invites and link sharing.** Invited users get per-email access. "Anyone with the link" maps to the room's default access, and every server-side check falls back to it.
+- **Code sessions that don't lose what you type.** The Go server confirms a change only after it's saved to disk. A browser keeps every unconfirmed change and sends it again after reconnecting, and the server recognizes repeats, so a dropped connection loses nothing and saves nothing twice. One test kills the server while people are typing, starts it again, and checks that every confirmed change is still there.
+- **Guests without accounts, still checked.** To connect, everyone needs a signed pass that lasts one minute and names the session and what they may do there. The Next.js server signs it and the Go server checks it, so the Go server never needs access to Clerk or Liveblocks. Passes are never put in a URL.
 - **End-to-end tests with two real browsers.** Playwright signs in two Clerk test users and verifies that one user's typing and cursor appear in the other's browser live. It also covers viewer restrictions, link sharing, version restore, and formatting. Making this suite reliable surfaced three real issues:
   - a system clock drifting 6 seconds, which made Clerk reject fresh session tokens
   - a mismatch between the Liveblocks SDK's TypeScript types and its API responses
@@ -226,6 +258,9 @@ flowchart LR
 <a href="https://lexical.dev"><img alt="Lexical" src="https://img.shields.io/badge/Lexical-050505?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMjAgMTEwIDExNSI+PHBhdGggZmlsbD0iIzc2QjZGRiIgZD0iTTIwIDU3aDIydjEwSDIwVjU3WiIvPjxwYXRoIGQ9Ik00NyA1N2gyMnYxMEg0N1Y1N1oiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNzQgNTdoOXYxMGgtOVY1N1pNMjAgNzNoMzZ2MTBIMjBWNzNaTTYxIDczaDIydjEwSDYxVjczWiIgZmlsbD0iIzc2QjZGRiIvPjxwYXRoIGQ9Ik0yMCA4OWgyMnYxMEgyMFY4OVoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNDcgODloMjJ2MTBINDdWODlaIiBmaWxsPSIjNzZCNkZGIi8+PHBhdGggZD0iTTc0IDg5aDl2MTBoLTlWODlaIiBmaWxsPSIjRkZGRkZGIi8+PHBhdGggZD0iTTAgMzdoODN2MTBIMTB2NjJoNzN2MTBIMFYzN1pNMTE4IDM3aC0xNXYxMGg1djYyaC01djEwaDE1VjM3WiIgZmlsbD0iI0ZGRkZGRiIvPjxwYXRoIGQ9Ik03OCAzMlYyMmgzMXYxMEg5OHY5MmgxMXYxMEg3OHYtMTBoMTBWMzJINzhaIiBmaWxsPSIjRkZGRkZGIi8+PC9zdmc+" /></a>
 <a href="https://liveblocks.io"><img alt="Liveblocks" src="https://img.shields.io/badge/Liveblocks-000000?style=for-the-badge" /></a>
 <a href="https://yjs.dev"><img alt="Yjs" src="https://img.shields.io/badge/Yjs-555555?style=for-the-badge" /></a>
+<a href="https://codemirror.net"><img alt="CodeMirror 6" src="https://img.shields.io/badge/CodeMirror%206-D30707?style=for-the-badge&logo=codemirror&logoColor=white" /></a>
+<a href="https://go.dev"><img alt="Go" src="https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white" /></a>
+<a href="https://www.sqlite.org"><img alt="SQLite" src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" /></a>
 
 **Auth**<br/>
 <a href="https://clerk.com"><img alt="Clerk 5" src="https://img.shields.io/badge/Clerk%205-6C47FF?style=for-the-badge&logo=clerk&logoColor=white" /></a>
@@ -242,12 +277,14 @@ flowchart LR
 <a href="https://eslint.org"><img alt="ESLint 8" src="https://img.shields.io/badge/ESLint%208-4B32C3?style=for-the-badge&logo=eslint&logoColor=white" /></a>
 <a href="https://github.com/features/actions"><img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" /></a>
 <a href="https://vercel.com"><img alt="Vercel" src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" /></a>
+<a href="https://fly.io"><img alt="Fly.io" src="https://img.shields.io/badge/Fly.io-24175B?style=for-the-badge&logo=flydotio&logoColor=white" /></a>
 
 | Layer | Technology |
 |---|---|
 | Framework | [Next.js 14](https://nextjs.org) (App Router, Server Actions), React 18, TypeScript |
 | Editor | [Lexical](https://lexical.dev) with list, link, markdown, and table-of-contents plugins |
 | Real-time | [Liveblocks](https://liveblocks.io) (Yjs CRDT sync, presence, comments, notifications, version history) |
+| Code sessions | [CodeMirror 6](https://codemirror.net) and [Yjs](https://yjs.dev) in the browser; a [Go](https://go.dev) WebSocket server with [SQLite](https://www.sqlite.org), hosted on [Fly.io](https://fly.io) |
 | Auth | [Clerk](https://clerk.com) (Google OAuth, email + password) |
 | UI | [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) (Radix), [Lucide](https://lucide.dev) icons |
 | Testing | [Playwright](https://playwright.dev) with [@clerk/testing](https://clerk.com/docs/testing/playwright/overview) |
@@ -303,10 +340,10 @@ npm run sync
 
 ```bash
 npx playwright install chromium   # first time only
-npm run test:e2e                  # builds the app and runs 40 end-to-end tests
+npm run test:e2e                  # builds the app and runs 42 end-to-end tests
 ```
 
-GitHub Actions runs the type check and the full end-to-end suite on every pull request, and the type check again on merges to `main` (`.github/workflows/ci.yml`).
+GitHub Actions runs the type check, the Go server's tests, and the full end-to-end suite on every pull request, and the first two again on merges to `main` (`.github/workflows/ci.yml`).
 
 The tests build the app for production and serve it on port 3002, so they can run while `npm run dev` is using 3001. They create two Clerk test users (`+clerk_test` addresses, so no real email is ever sent) and delete every document they create when they finish.
 
