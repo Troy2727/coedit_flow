@@ -31,7 +31,7 @@ export function dateConverter(timestamp: string): string {
   for (const [unit, size] of UNITS) {
     if (secondsAgo >= size) return relative.format(-Math.floor(secondsAgo / size), unit);
   }
-  return 'Just now';
+  return 'just now';
 }
 
 // Cursor labels show white text on these, so each keeps at least 4.5:1 contrast

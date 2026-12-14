@@ -34,14 +34,14 @@ export default function ExportMenu({ title }: { title: string }) {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <Hint label="Download" className="md:hidden">
+      <Hint label="Download" className="min-[1360px]:hidden">
         <PopoverTrigger asChild>
           <button
             className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-blue-100 hover:bg-dark-300"
             aria-label="Download"
           >
             <Download className="size-5" />
-            <span className="hidden md:inline">Download</span>
+            <span className="hidden min-[1360px]:inline">Download</span>
           </button>
         </PopoverTrigger>
       </Hint>

@@ -209,6 +209,22 @@ test('anyone with the replay link can watch, until the owner turns it off', asyn
   await expect(visitor.getByRole('heading', { name: "This link doesn't work any more" })).toBeVisible();
 });
 
+test('on a phone, a replay follows a long line and ends at the start of the code', async ({ page }) => {
+  await startSession(page);
+  await editor(page).pressSequentially('// one line of code that is a lot longer than the screen of a phone, so the end of it is out of view');
+  await endSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+
+  const slider = page.getByRole('slider', { name: 'Replay position' });
+  const scrolledBy = () => page.locator('.cm-scroller').evaluate((box) => box.scrollLeft);
+  await slider.press('End');
+  await page.getByRole('button', { name: 'Back 5 edits' }).click();
+  await expect.poll(scrolledBy).toBeGreaterThan(0);
+  await slider.press('End');
+  await expect.poll(scrolledBy).toBe(0);
+});
+
 test('deleting a session erases its code and sends everyone away', async ({ page, browser }) => {
   await startSession(page);
   const guest = await openAsGuest(browser, await getJoinLink(page));

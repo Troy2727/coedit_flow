@@ -241,6 +241,19 @@ export function countByAuthor(letters: string, people: Person[]): number[] {
   return counts;
 }
 
+/** Whole percentages that add up to 100. Rounding each one by itself can end at 99 or 101. */
+export function asPercentages(counts: number[]): number[] {
+  const all = counts.reduce((sum, n) => sum + n, 0);
+  if (!all) return counts;
+  const exact = counts.map((n) => (n / all) * 100);
+  const whole = exact.map(Math.floor);
+  const missing = 100 - whole.reduce((sum, n) => sum + n, 0);
+  // Whoever lost most by rounding down gets a point back
+  const mostLost = counts.map((_, i) => i).sort((a, b) => exact[b] - whole[b] - (exact[a] - whole[a]));
+  for (const i of mostLost.slice(0, missing)) whole[i]++;
+  return whole;
+}
+
 /** Where `x` belongs in a list that only goes up: the last place whose value isn't above it. */
 export function placeOf(values: number[], x: number): number {
   let low = 0;

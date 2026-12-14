@@ -19,21 +19,21 @@ export default function Collaborator({ roomId, creatorId, collaborator, email, u
 
   return (
     <li className="flex items-center justify-between gap-2 py-3">
-      <div className="flex gap-2">
+      <div className="flex min-w-0 gap-2">
         <Image src={collaborator.avatar} alt={collaborator.name} width={36} height={36} className="size-9 rounded-full" />
-        <div>
+        <div className="min-w-0">
           <p className="line-clamp-1 text-sm font-semibold leading-4 text-white">
             {collaborator.name}
             {busy && <span className="text-10-regular pl-2 text-blue-100">updating...</span>}
           </p>
-          <p className="text-sm font-light text-blue-100">{collaborator.email}</p>
+          <p className="text-sm font-light text-blue-100 [overflow-wrap:anywhere]">{collaborator.email}</p>
         </div>
       </div>
 
       {collaborator.id === creatorId ? (
         <p className="text-sm text-blue-100">Owner</p>
       ) : (
-        <div className="flex items-center">
+        <div className="flex shrink-0 items-center">
           <UserTypeSelector
             userType={role}
             setUserType={setRole}

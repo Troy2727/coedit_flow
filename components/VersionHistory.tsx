@@ -15,6 +15,9 @@ type VersionHistoryProps = {
   onOpenChange: (open: boolean) => void;
 };
 
+const LISTED_CHECKS = 10;
+const CHECK_EVERY_MS = 2_000;
+
 // Must render inside <LiveblocksPlugin>, which HistoryVersionPreview depends on.
 const VersionHistory = ({ roomId, open, onOpenChange }: VersionHistoryProps) => {
   // Loaded through a server action rather than useHistoryVersions: that hook
@@ -52,8 +55,14 @@ const VersionHistory = ({ roomId, open, onOpenChange }: VersionHistoryProps) => 
     setSaving(true);
     setSaveFailed(false);
 
-    const snapshot = await createVersionSnapshot(roomId);
-    if (snapshot) {
+    const saved = await createVersionSnapshot(roomId);
+    if (saved) {
+      // Liveblocks lists a new version only some seconds after saving it
+      for (let check = 0; check < LISTED_CHECKS; check++) {
+        const listed: HistoryVersion[] | undefined = await getDocumentVersions(roomId);
+        if (listed?.some(({ id }) => id === saved.id)) break;
+        await new Promise((done) => setTimeout(done, CHECK_EVERY_MS));
+      }
       await loadVersions();
       setSelectedVersionId(undefined); // show the newest version
     } else {
@@ -66,7 +75,7 @@ const VersionHistory = ({ roomId, open, onOpenChange }: VersionHistoryProps) => 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="version-history flex h-[85vh] max-w-5xl flex-col border-dark-400 bg-dark-200 text-white">
-        <DialogHeader className="flex-row items-center justify-between gap-4 space-y-0 pr-8">
+        <DialogHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 pr-8 text-left">
           <div>
             <DialogTitle>Version history</DialogTitle>
             <DialogDescription className="text-blue-100">
@@ -92,7 +101,7 @@ const VersionHistory = ({ roomId, open, onOpenChange }: VersionHistoryProps) => 
             No versions yet. Save one now, or turn on automatic versions in your Liveblocks project settings.
           </p>
         ) : (
-          <div className="flex min-h-0 flex-1 gap-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row">
             <div className="min-w-0 flex-1 overflow-auto rounded-md border border-dark-400">
               {selectedVersion && (
                 <HistoryVersionPreview
@@ -102,7 +111,7 @@ const VersionHistory = ({ roomId, open, onOpenChange }: VersionHistoryProps) => 
                 />
               )}
             </div>
-            <div className="w-[280px] shrink-0 overflow-auto">
+            <div className="max-h-[30%] shrink-0 overflow-auto md:max-h-none md:w-[280px]">
               <HistoryVersionSummaryList>
                 {versions.map((version) => (
                   <HistoryVersionSummary

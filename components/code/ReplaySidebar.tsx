@@ -3,7 +3,7 @@
 import { memo, useEffect, useRef } from 'react';
 import Avatar from '@/components/Avatar';
 import Hint from '@/components/Hint';
-import { asClock, countByAuthor, type Moment, type Replay } from '@/lib/replay';
+import { asClock, asPercentages, countByAuthor, type Moment, type Replay } from '@/lib/replay';
 import { cn } from '@/lib/utils';
 
 /** Who wrote how much of the code on screen. Pick someone to see only their work. */
@@ -13,13 +13,12 @@ export const People = memo(function People({ replay: { people, frames }, index, 
   solo: number | null;
   onSolo: (person: number | null) => void;
 }) {
-  const letters = countByAuthor(frames[index].authors.toString(), people);
-  const all = letters.reduce((sum, n) => sum + n, 0);
+  const shares = asPercentages(countByAuthor(frames[index].authors.toString(), people));
 
   return (
     <ul aria-label="People" className="flex gap-1.5 min-[861px]:flex-col min-[861px]:gap-0.5">
       {people.map(({ name, color, light, photo }, i) => {
-        const share = all ? letters[i] / all : 0;
+        const share = shares[i];
         return (
           <li key={i} className="shrink-0">
             <Hint label={solo === i ? "Show everyone's work" : `Show only ${name}'s work`}>
@@ -36,12 +35,12 @@ export const People = memo(function People({ replay: { people, frames }, index, 
                 <Avatar color={color} ring={light} photo={photo} className="size-7 min-[861px]:row-span-2 min-[861px]:size-9" />
                 <span className="max-w-40 truncate font-medium text-white min-[861px]:max-w-none">{name}</span>
                 <span className="text-[13px] tabular-nums text-blue-100">
-                  {Math.round(share * 100)}%<span className="max-[860px]:sr-only"> of code</span>
+                  {share}%<span className="max-[860px]:sr-only"> of code</span>
                 </span>
                 <span className="col-span-2 col-start-2 hidden h-1 overflow-hidden rounded-full bg-dark-400 min-[861px]:block">
                   <span
                     className="block h-full origin-left rounded-full transition-transform duration-200 ease-out"
-                    style={{ backgroundColor: light, transform: `scaleX(${share})` }}
+                    style={{ backgroundColor: light, transform: `scaleX(${share / 100})` }}
                   />
                 </span>
               </button>

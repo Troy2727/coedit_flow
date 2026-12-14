@@ -81,6 +81,7 @@ function OpenSession({ connection, getPass, ...props }: Props & { connection: Co
         mobileOffset={{ top: 122 }}
         duration={3000}
         toastOptions={{
+          classNames: { icon: '!size-6' }, // a face: the default 16 px squeezes it
           className: '!inset-x-0 !mx-auto !w-max !max-w-full !rounded-xl !border-dark-500 !bg-dark-350 !px-4 !py-2.5 !font-sans !text-sm !text-white',
         }}
       />

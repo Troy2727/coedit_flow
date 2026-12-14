@@ -7,6 +7,7 @@ import { AutoLinkPlugin } from '@lexical/react/LexicalAutoLinkPlugin';
 import { CheckListPlugin } from '@lexical/react/LexicalCheckListPlugin';
 import { ClickableLinkPlugin } from '@lexical/react/LexicalClickableLinkPlugin';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
+import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
@@ -29,7 +30,7 @@ import {
   useIsEditorReady,
 } from '@liveblocks/react-lexical';
 import { History } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Comments from '../Comments';
 import { DeleteModal } from '../DeleteModal';
 import Hint from '../Hint';
@@ -45,6 +46,7 @@ import theme from './plugins/Theme';
 import ToolbarPlugin from './plugins/ToolbarPlugin';
 import WordCount from './plugins/WordCount';
 import { AUTO_LINK_MATCHERS, validateUrl } from './url';
+import { useWriteAccess } from './useWriteAccess';
 
 const NODES = [
   HeadingNode,
@@ -67,9 +69,17 @@ interface EditorProps {
   title: string;
 }
 
+/** Lexical reads `editable` from its config only once; this passes on later changes. */
+function EditablePlugin({ editable }: { editable: boolean }) {
+  const [editor] = useLexicalComposerContext();
+  useEffect(() => editor.setEditable(editable), [editor, editable]);
+  return null;
+}
+
 /** The shared document: toolbar, Lexical editor synced through Liveblocks, comments and history. */
 export function Editor({ roomId, currentUserType, isCreator, title }: EditorProps) {
-  const canEdit = currentUserType === 'editor';
+  const isEditor = currentUserType === 'editor';
+  const canEdit = useWriteAccess(isEditor) && isEditor;
   const ready = useIsEditorReady();
   const { threads = [] } = useThreads();
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -88,10 +98,17 @@ export function Editor({ roomId, currentUserType, isCreator, title }: EditorProp
 
   return (
     <LexicalComposer initialConfig={config}>
+      <EditablePlugin editable={canEdit} />
       <div className="editor-container size-full">
         <div className="toolbar-wrapper flex min-w-full justify-between">
           {/* Viewers get no toolbar: its buttons would only change their local copy. */}
-          {canEdit ? <ToolbarPlugin /> : <div />}
+          {canEdit ? (
+            <ToolbarPlugin />
+          ) : (
+            <p role="status" className="self-center px-2 text-sm text-blue-100">
+              {isEditor && 'Turning on your edit access. You can type in a moment.'}
+            </p>
+          )}
           <div className="flex items-center gap-1">
             <WordCount />
             <ExportMenu title={title} />
@@ -104,7 +121,7 @@ export function Editor({ roomId, currentUserType, isCreator, title }: EditorProp
                   aria-label="Version history"
                 >
                   <History className="size-5" />
-                  <span className="hidden md:inline">History</span>
+                  <span className="hidden min-[1360px]:inline">History</span>
                 </button>
               </Hint>
             )}
