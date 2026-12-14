@@ -13,13 +13,15 @@ import (
 // room puts one session's changes in order. Its lock is held while a change is numbered,
 // saved and handed to everyone's outbox, which is what gives every client the same order.
 type room struct {
-	id    string
-	store *Store
-	refs  int // guarded by Server.mu
+	id     string
+	store  *Store
+	limits limits
+	refs   int // guarded by Server.mu
 
 	mu      sync.Mutex
 	loaded  bool
 	state   roomState
+	bytes   int64 // size of all saved changes
 	clients map[*client]struct{}
 }
 
@@ -34,7 +36,11 @@ func (r *room) load() error {
 	if err != nil {
 		return err
 	}
-	r.state, r.loaded = st, true
+	bytes, err := r.store.size(context.Background(), r.id)
+	if err != nil {
+		return err
+	}
+	r.state, r.bytes, r.loaded = st, bytes, true
 	return nil
 }
 
@@ -89,12 +95,17 @@ func (r *room) update(c *client, id string, data []byte) {
 		r.send(c, encode(errorMessage{Type: "error", Code: "ended", Message: "This session has ended.", ID: id}))
 		return
 	}
+	if r.state.seq >= r.limits.roomChanges || r.bytes+int64(len(data)) > r.limits.roomBytes {
+		r.send(c, encode(errorMessage{Type: "error", Code: "full", Message: "This session has reached its size limit.", ID: id}))
+		return
+	}
 	u := Update{Seq: r.state.seq + 1, ID: id, User: c.claims.User, Name: c.claims.Name, At: r.now(), Data: data}
 	if err := r.store.append(ctx, r.id, u); err != nil {
 		r.storageFailed(err)
 		return
 	}
 	r.state.seq, r.state.lastAt = u.Seq, u.At
+	r.bytes += int64(len(data))
 	r.broadcast(c, encodeUpdate(u))
 	r.send(c, encode(ackMessage{Type: "ack", ID: id, Seq: u.Seq}))
 }
@@ -132,6 +143,19 @@ func (r *room) end() (at int64, err error) {
 	r.state.endedAt = at
 	r.broadcast(nil, encode(endedMessage{Type: "ended", At: at}))
 	return at, nil
+}
+
+// erase deletes everything the session saved and sends everyone away. Doing it again is harmless.
+func (r *room) erase() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if err := r.store.erase(context.Background(), r.id, r.now()); err != nil {
+		r.storageFailed(err)
+		return err
+	}
+	r.loaded = false
+	r.dropAll(closeDeleted, "session deleted")
+	return nil
 }
 
 func (r *room) disconnectAll(code websocket.StatusCode, reason string) {

@@ -12,7 +12,9 @@ const (
 	closeWrongRoom websocket.StatusCode = 4403
 	closeNoHello   websocket.StatusCode = 4408
 	closeTooBig    websocket.StatusCode = 4413
+	closeDeleted   websocket.StatusCode = 4410
 	closeTooSlow   websocket.StatusCode = 4429
+	closeFull      websocket.StatusCode = 4503
 )
 
 // inbound is any message from a browser. []byte fields travel as base64.

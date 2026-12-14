@@ -80,6 +80,13 @@ func (s *Store) roomState(ctx context.Context, room string) (roomState, error) {
 	return st, err
 }
 
+// size is how many bytes of changes a room has saved.
+func (s *Store) size(ctx context.Context, room string) (int64, error) {
+	var bytes int64
+	err := s.read.QueryRowContext(ctx, `SELECT COALESCE(SUM(LENGTH(data)), 0) FROM updates WHERE room = ?`, room).Scan(&bytes)
+	return bytes, err
+}
+
 // seqOf finds the number a change was saved under, or 0 if it never was.
 func (s *Store) seqOf(ctx context.Context, room, id string) (int64, error) {
 	var seq int64
@@ -100,6 +107,22 @@ func (s *Store) append(ctx context.Context, room string, u Update) error {
 func (s *Store) end(ctx context.Context, room string, at int64) error {
 	_, err := s.write.ExecContext(ctx, `INSERT INTO ended_rooms (room, at) VALUES (?, ?)`, room, at)
 	return err
+}
+
+// erase deletes a room's changes. The room stays ended, so nobody can fill it again.
+func (s *Store) erase(ctx context.Context, room string, at int64) error {
+	tx, err := s.write.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() // does nothing after a commit
+	if _, err := tx.ExecContext(ctx, `DELETE FROM updates WHERE room = ?`, room); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO ended_rooms (room, at) VALUES (?, ?) ON CONFLICT DO NOTHING`, room, at); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // maxPageBytes keeps one page small enough to hold in memory. A page always has at least

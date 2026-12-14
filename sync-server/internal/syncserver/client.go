@@ -10,22 +10,24 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"golang.org/x/time/rate"
 )
 
 type client struct {
 	conn   *websocket.Conn
 	claims Claims
 	out    *outbox
+	pace   *rate.Limiter // shared by all of this person's connections
 }
 
 var errTooBig = errors.New("message too big")
 
 func (s *Server) handleSocket(w http.ResponseWriter, req *http.Request) {
 	if !s.begin() {
-		http.Error(w, "shutting down", http.StatusServiceUnavailable)
+		http.Error(w, "full or shutting down", http.StatusServiceUnavailable)
 		return
 	}
-	defer s.active.Done()
+	defer s.finish()
 
 	// withOrigin has already checked the origin, more strictly than the library would.
 	conn, err := websocket.Accept(w, req, &websocket.AcceptOptions{InsecureSkipVerify: true})
@@ -40,10 +42,14 @@ func (s *Server) handleSocket(w http.ResponseWriter, req *http.Request) {
 	if !ok {
 		return
 	}
-	r := s.acquire(roomID)
-	defer s.release(r)
+	r, p, ok := s.enter(claims)
+	if !ok {
+		conn.Close(closeFull, "too many connections")
+		return
+	}
+	defer s.leave(r, claims.User)
 
-	c := &client{conn: conn, claims: claims, out: newOutbox(s.limits.outboxMessages, s.limits.outboxBytes)}
+	c := &client{conn: conn, claims: claims, out: newOutbox(s.limits.outboxMessages, s.limits.outboxBytes), pace: p.pace}
 	if !s.catchUp(r, c, lastSeq) {
 		return
 	}
@@ -65,7 +71,7 @@ func (s *Server) handleSocket(w http.ResponseWriter, req *http.Request) {
 func (s *Server) hello(conn *websocket.Conn, roomID string) (claims Claims, lastSeq int64, ok bool) {
 	// Not a context deadline: that would cut the connection without sending a close code.
 	timer := time.AfterFunc(s.limits.helloTimeout, func() { conn.Close(closeNoHello, "no hello") })
-	raw, err := s.readMessage(conn)
+	raw, err := s.readMessage(conn, s.limits.helloBytes)
 	if !timer.Stop() {
 		return claims, 0, false
 	}
@@ -151,7 +157,11 @@ func (s *Server) catchUp(r *room, c *client, after int64) bool {
 func (s *Server) readLoop(r *room, c *client) (websocket.StatusCode, string) {
 	for {
 		c.out.waitForSpace()
-		raw, err := s.readMessage(c.conn)
+		// Someone too fast is slowed down, not refused, so none of their changes are lost.
+		if c.pace.Wait(s.ctx) != nil {
+			return websocket.StatusServiceRestart, "server restarting"
+		}
+		raw, err := s.readMessage(c.conn, s.limits.messageBytes)
 		if errors.Is(err, errTooBig) {
 			return closeTooBig, "message too big"
 		}
@@ -171,16 +181,16 @@ func (s *Server) readLoop(r *room, c *client) (websocket.StatusCode, string) {
 	}
 }
 
-func (s *Server) readMessage(conn *websocket.Conn) ([]byte, error) {
+func (s *Server) readMessage(conn *websocket.Conn, maxBytes int) ([]byte, error) {
 	_, reader, err := conn.Reader(s.ctx)
 	if err != nil {
 		return nil, err
 	}
-	raw, err := io.ReadAll(io.LimitReader(reader, int64(s.limits.messageBytes)+1))
+	raw, err := io.ReadAll(io.LimitReader(reader, int64(maxBytes)+1))
 	if err != nil {
 		return nil, err
 	}
-	if len(raw) > s.limits.messageBytes {
+	if len(raw) > maxBytes {
 		return nil, errTooBig
 	}
 	return raw, nil

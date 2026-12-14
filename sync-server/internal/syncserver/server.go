@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"golang.org/x/time/rate"
 )
 
 type limits struct {
@@ -24,6 +25,15 @@ type limits struct {
 	outboxMessages int
 	outboxBytes    int
 	pageSize       int
+
+	helloBytes        int        // the first message comes from a stranger, so it must be small
+	connections       int        // on the whole server
+	personConnections int        // one person's open tabs, over all rooms
+	roomConnections   int        // guests can get a new identity, so rooms have a limit too
+	messageRate       rate.Limit // messages per second, per person
+	messageBurst      int        // and how many at once, such as after working offline
+	roomChanges       int64
+	roomBytes         int64
 }
 
 var defaultLimits = limits{
@@ -34,6 +44,21 @@ var defaultLimits = limits{
 	outboxMessages: 512,
 	outboxBytes:    8 << 20,
 	pageSize:       1000,
+
+	helloBytes:        8 << 10,
+	connections:       1000,
+	personConnections: 20,
+	roomConnections:   50,
+	messageRate:       100,
+	messageBurst:      1000,
+	roomChanges:       100_000,
+	roomBytes:         32 << 20,
+}
+
+// person is someone with at least one open connection.
+type person struct {
+	open int // guarded by Server.mu
+	pace *rate.Limiter
 }
 
 type Server struct {
@@ -47,6 +72,8 @@ type Server struct {
 
 	mu      sync.Mutex
 	rooms   map[string]*room
+	people  map[string]*person
+	open    int // sockets, including those that haven't said hello
 	closing bool
 	active  sync.WaitGroup // open sockets
 }
@@ -55,7 +82,7 @@ type Server struct {
 func New(store *Store, secret []byte, origins []string) *Server {
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Server{secret: secret, origins: origins, store: store, limits: defaultLimits,
-		ctx: ctx, cancel: cancel, rooms: map[string]*room{}}
+		ctx: ctx, cancel: cancel, rooms: map[string]*room{}, people: map[string]*person{}}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -64,6 +91,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /rooms/{room}/ws", s.withOrigin(s.handleSocket))
 	mux.HandleFunc("GET /rooms/{room}/history", s.withOrigin(s.handleHistory))
 	mux.HandleFunc("POST /rooms/{room}/end", s.withOrigin(s.handleEnd))
+	mux.HandleFunc("DELETE /rooms/{room}", s.withOrigin(s.handleDelete))
 	mux.HandleFunc("OPTIONS /rooms/{room}/{action}", s.withOrigin(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST")
 		w.Header().Set("Access-Control-Allow-Headers", "Authorization")
@@ -92,24 +120,67 @@ func (s *Server) Close() {
 	<-done
 }
 
-// begin counts a new socket, unless the server is closing.
+// begin counts a new socket, unless the server is closing or full.
 func (s *Server) begin() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closing {
+	if s.closing || s.open >= s.limits.connections {
 		return false
 	}
+	s.open++
 	s.active.Add(1)
 	return true
+}
+
+func (s *Server) finish() {
+	s.mu.Lock()
+	s.open--
+	s.mu.Unlock()
+	s.active.Done()
+}
+
+// enter lets a connection into its room, unless the room is full or this person has too
+// many connections already. Call leave when the connection ends.
+func (s *Server) enter(c Claims) (r *room, p *person, ok bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r := s.rooms[c.Room]; r != nil && r.refs >= s.limits.roomConnections {
+		return nil, nil, false
+	}
+	p = s.people[c.User]
+	if p == nil {
+		p = &person{pace: rate.NewLimiter(s.limits.messageRate, s.limits.messageBurst)}
+		s.people[c.User] = p
+	}
+	if p.open >= s.limits.personConnections {
+		return nil, nil, false
+	}
+	p.open++
+	return s.acquireLocked(c.Room), p, true
+}
+
+func (s *Server) leave(r *room, user string) {
+	s.release(r)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p := s.people[user]
+	p.open--
+	if p.open == 0 {
+		delete(s.people, user)
+	}
 }
 
 // acquire returns the one live room with this id. Rooms leave memory with their last user.
 func (s *Server) acquire(id string) *room {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.acquireLocked(id)
+}
+
+func (s *Server) acquireLocked(id string) *room {
 	r := s.rooms[id]
 	if r == nil {
-		r = &room{id: id, store: s.store, clients: map[*client]struct{}{}}
+		r = &room{id: id, store: s.store, limits: s.limits, clients: map[*client]struct{}{}}
 		s.rooms[id] = r
 	}
 	r.refs++
@@ -178,6 +249,25 @@ func (s *Server) handleEnd(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	respond(w, http.StatusOK, map[string]int64{"endedAt": at})
+}
+
+// handleDelete is for the app's own server, once the session is gone from the app.
+func (s *Server) handleDelete(w http.ResponseWriter, req *http.Request) {
+	claims, ok := s.authorize(w, req)
+	if !ok {
+		return
+	}
+	if claims.Role != RoleOwner {
+		respondError(w, http.StatusForbidden, "not_owner", "Only the owner can delete the session.")
+		return
+	}
+	r := s.acquire(claims.Room)
+	defer s.release(r)
+	if err := r.erase(); err != nil {
+		s.storageError(w, claims.Room, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // withOrigin refuses browsers on other sites. Programs that aren't browsers send no origin;
