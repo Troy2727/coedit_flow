@@ -469,7 +469,7 @@ func TestEndedSessionIsLocked(t *testing.T) {
 
 // Ending while people are typing must not let anything in afterwards.
 func TestNothingIsSavedAfterTheEnd(t *testing.T) {
-	h := start(t, "", nil)
+	h := start(t, "", func(l *limits) { l.messageBurst = 5000 })
 	p, _, _ := h.join("a", RoleOwner, 0)
 	watcher, _, _ := h.join("w", RoleViewer, 0)
 	const total = 2000

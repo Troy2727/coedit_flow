@@ -49,7 +49,7 @@ JSON messages. `data` is base64, and every `at` is Unix milliseconds.
 | to browser | `{"type":"ready","seq":12,"role":"editor","ended":false}` | All missed changes have been sent |
 | to browser | `{"type":"ack","id":"uuid","seq":13}` | Your change is on disk |
 | to browser | `{"type":"ended","at":0}` | The session is locked |
-| to browser | `{"type":"error","code":"...","message":"...","id":"uuid"}` | `read_only`, `ended`, `bad_message` or `ahead_of_server`. `id` is there when it is about one change |
+| to browser | `{"type":"error","code":"...","message":"...","id":"uuid"}` | `read_only`, `ended`, `full`, `bad_message` or `ahead_of_server`. `id` is there when it is about one change |
 
 What a client can rely on:
 
@@ -63,16 +63,35 @@ What a client can rely on:
 | 4401 | Bad or expired pass | With a new pass |
 | 4403 | Pass is for another room | No |
 | 4408 | No hello in time | Yes |
-| 4413 | Message over 1 MiB | Not with the same message |
+| 4410 | Session deleted | No |
+| 4413 | Message over 1 MiB, or a hello over 8 KiB | Not with the same message |
 | 4429 | Too far behind | Yes, and you catch up |
+| 4503 | Too many connections in the room, or by this person | Yes, after a pause |
 | 1011 | Saving failed | Yes, after a pause |
 | 1012 | Server restarting | Yes |
+
+## Limits
+
+They keep one person or one session from using up the server. Each is set in `defaultLimits`.
+
+| Limit | Value | Over it |
+|---|---|---|
+| Connections to the server | 1,000 | Refused with HTTP 503 |
+| Connections in one room | 50 | Closed with 4503 |
+| Connections by one person, over all rooms | 20 | Closed with 4503 |
+| Messages by one person | 100 a second, after a burst of 1,000 | Slowed down. Nothing is lost |
+| Saved changes in one room | 100,000, or 32 MiB | Refused with the error `full` |
+
+Guests can get a new identity by joining again, so the room limits are the ones that stop them.
 
 ## Other addresses
 
 These need the header `Authorization: Bearer <pass>`.
 
 - `POST /rooms/{room}/end`: owner only. Locks the session for good. Calling it twice is harmless.
+- `DELETE /rooms/{room}`: owner only. Erases every saved change and sends everyone away. The room stays
+  locked, so a browser that still has the code can't put it back. Calling it twice is harmless. It is
+  meant for the app's own server, after it has deleted the session itself.
 - `GET /rooms/{room}/history?after=0&limit=1000`: `{"updates":[...],"more":false,"endedAt":0}`.
   While `more` is true, ask again with `after` set to the last `seq`.
 
