@@ -54,7 +54,7 @@ export default function CodeEditor({ connection, state, host }: { connection: Co
   const history = useRef<Y.UndoManager>();
   const [language, setLanguage] = useLanguage(connection.doc);
   const { me, people } = state;
-  const canEdit = state.role !== 'viewer';
+  const canEdit = state.role !== 'viewer' && !state.full;
 
   useEffect(() => {
     const text = connection.doc.getText('code');

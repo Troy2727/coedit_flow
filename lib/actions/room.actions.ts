@@ -5,6 +5,7 @@
 // undefined, which the UI treats as "didn't work".
 
 import { clerkClient, currentUser } from '@clerk/nextjs/server';
+import type { RoomData } from '@liveblocks/node';
 import { nanoid } from 'nanoid';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
@@ -91,19 +92,24 @@ export const getReplayLink = async (roomId: string) => readLink('replay', roomId
 export const setJoinLink = async (roomId: string, on: boolean) => changeLink('join', roomId, on);
 export const setReplayLink = async (roomId: string, on: boolean) => changeLink('replay', roomId, on);
 
+/** Asks the sync server for something that only a session's owner may do. */
+async function askAsOwner({ id, metadata }: RoomData, method: 'POST' | 'DELETE', action = '') {
+  const owner = { user: metadata.creatorId as string, name: '', color: '', role: 'owner' as const };
+  const response = await fetch(`${process.env.NEXT_PUBLIC_SYNC_URL}/rooms/${id}${action}`, {
+    method,
+    headers: { Authorization: `Bearer ${signPass(id, owner)}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(`the sync server answered ${response.status}`);
+}
+
 /** Locks a code session for everyone, for good, and turns its join link off. From then on, its page is the replay. */
 export const endCodeSession = async (roomId: string) =>
   attempt('end a code session', async () => {
     const room = await roomFor(roomId, 'creator');
     // The link goes first: if locking fails, the owner can simply press End again.
     await liveblocks.updateRoom(roomId, { metadata: { link: null } });
-    const owner = { user: room.metadata.creatorId as string, name: '', color: '', role: 'owner' as const };
-    const response = await fetch(`${process.env.NEXT_PUBLIC_SYNC_URL}/rooms/${roomId}/end`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${signPass(roomId, owner)}` },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw new Error(`the sync server answered ${response.status}`);
+    await askAsOwner(room, 'POST', '/end');
     await liveblocks.updateRoom(roomId, { metadata: { ended: 'yes' } });
     return true;
   });
@@ -228,11 +234,14 @@ export const createVersionSnapshot = async (roomId: string) =>
 
 export const deleteDocument = async (roomId: string) => {
   const deleted = await attempt('delete a document', async () => {
-    await roomFor(roomId, 'creator');
+    const room = await roomFor(roomId, 'creator');
+    // The saved code goes first: if that fails, the session is still listed and can be deleted again.
+    if (room.metadata.kind === 'code') await askAsOwner(room, 'DELETE');
     await liveblocks.deleteRoom(roomId);
     revalidatePath('/');
     return true;
   });
+  if (!deleted) return false;
   // redirect() works by throwing, so it must run outside attempt()'s catch.
-  if (deleted) redirect('/');
+  redirect('/');
 };

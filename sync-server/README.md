@@ -91,7 +91,7 @@ These need the header `Authorization: Bearer <pass>`.
 - `POST /rooms/{room}/end`: owner only. Locks the session for good. Calling it twice is harmless.
 - `DELETE /rooms/{room}`: owner only. Erases every saved change and sends everyone away. The room stays
   locked, so a browser that still has the code can't put it back. Calling it twice is harmless. It is
-  meant for the app's own server, after it has deleted the session itself.
+  meant for the app's own server, which then deletes the session itself.
 - `GET /rooms/{room}/history?after=0&limit=1000`: `{"updates":[...],"more":false,"endedAt":0}`.
   While `more` is true, ask again with `after` set to the last `seq`.
 

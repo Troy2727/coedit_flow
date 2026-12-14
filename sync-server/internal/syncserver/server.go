@@ -251,7 +251,7 @@ func (s *Server) handleEnd(w http.ResponseWriter, req *http.Request) {
 	respond(w, http.StatusOK, map[string]int64{"endedAt": at})
 }
 
-// handleDelete is for the app's own server, once the session is gone from the app.
+// handleDelete is for the app's own server, which then deletes the session itself.
 func (s *Server) handleDelete(w http.ResponseWriter, req *http.Request) {
 	claims, ok := s.authorize(w, req)
 	if !ok {
