@@ -59,7 +59,7 @@ export default function DocumentTitle({ roomId, initialTitle, canEdit, onRenamed
       )}
 
       {canEdit && !editing && !saving && (
-        <button type="button" className="pointer" aria-label="Rename document" onClick={() => setEditing(true)}>
+        <button type="button" className="pointer" aria-label="Rename" onClick={() => setEditing(true)}>
           <Image src="/assets/icons/edit.svg" alt="edit" width={24} height={24} />
         </button>
       )}

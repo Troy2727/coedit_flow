@@ -9,6 +9,7 @@ import { nanoid } from 'nanoid';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { joinPath, signPass } from '../codeSessions';
 import { liveblocks } from '../liveblocks';
 import { getAccessType, parseStringify } from '../utils';
 
@@ -56,6 +57,53 @@ export const createDocument = async ({ userId, email }: CreateDocumentParams) =>
     });
     revalidatePath('/');
     return parseStringify(room);
+  });
+
+/** A code session is a room marked `kind: 'code'`. Its join link is on from the start, but only the owner can see it. */
+export const createCodeSession = async () =>
+  attempt('create a code session', async () => {
+    const user = await currentUser();
+    if (!user) throw new AccessDenied('You must be signed in');
+    const email = user.emailAddresses[0].emailAddress;
+    const room = await liveblocks.createRoom(nanoid(), {
+      metadata: { kind: 'code', creatorId: user.id, email, title: 'Code session', link: nanoid() },
+      usersAccesses: { [email]: ['room:write'] },
+      defaultAccesses: [],
+    });
+    revalidatePath('/');
+    return room.id;
+  });
+
+/** Where a code session's join link leads right now, or null while it is off. */
+export const getJoinLink = async (roomId: string) =>
+  attempt('read the join link', async () => {
+    const { link } = (await roomFor(roomId, 'creator')).metadata;
+    return link ? joinPath(roomId, link as string) : null;
+  });
+
+/** Turns the join link off, or on with a new one, and returns it. Links that were turned off never work again. */
+export const setJoinLink = async (roomId: string, on: boolean) =>
+  attempt('change the join link', async () => {
+    await roomFor(roomId, 'creator');
+    const link = on ? nanoid() : null;
+    await liveblocks.updateRoom(roomId, { metadata: { link } });
+    return link && joinPath(roomId, link);
+  });
+
+/** Locks a code session for everyone, for good, and turns its join link off. */
+export const endCodeSession = async (roomId: string) =>
+  attempt('end a code session', async () => {
+    const room = await roomFor(roomId, 'creator');
+    // The link goes first: if locking fails, the owner can simply press End again.
+    await liveblocks.updateRoom(roomId, { metadata: { link: null } });
+    const owner = { user: room.metadata.creatorId as string, name: '', color: '', role: 'owner' as const };
+    const response = await fetch(`${process.env.NEXT_PUBLIC_SYNC_URL}/rooms/${roomId}/end`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${signPass(roomId, owner)}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`the sync server answered ${response.status}`);
+    return true;
   });
 
 export const getDocument = async ({ roomId, userId }: { roomId: string; userId: string }) =>

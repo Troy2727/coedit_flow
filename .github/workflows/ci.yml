@@ -58,6 +58,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # The code session tests run against the real sync server
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: sync-server/go.mod
+          cache-dependency-path: sync-server/go.sum
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

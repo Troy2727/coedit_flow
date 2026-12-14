@@ -1,0 +1,173 @@
+import { setupClerkTestingToken } from '@clerk/testing/playwright';
+import type { Browser, BrowserContext, Page, WebSocketRoute } from '@playwright/test';
+
+import { expect, test } from './helpers';
+import { OWNER } from './test-users';
+
+test.use({ user: OWNER });
+
+const editor = (page: Page) => page.getByRole('textbox', { name: 'Code' });
+
+/** The code on screen, without the names on other people's cursors. */
+const codeOn = (page: Page) =>
+  page.locator('.cm-line').evaluateAll((lines) =>
+    lines
+      .map((line) => {
+        const copy = line.cloneNode(true) as HTMLElement;
+        copy.querySelectorAll('.cm-person, .cm-placeholder').forEach((extra) => extra.remove());
+        return copy.textContent;
+      })
+      .join('\n'),
+  );
+
+async function startSession(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New code session' }).click();
+  await page.waitForURL(/\/code\/[^/]+$/);
+  await expect(editor(page)).toBeVisible();
+}
+
+async function getJoinLink(page: Page) {
+  await page.getByRole('button', { name: 'Invite' }).click();
+  const link = await page.getByLabel('Join link').inputValue();
+  await page.keyboard.press('Escape');
+  return link;
+}
+
+const guests: BrowserContext[] = [];
+test.afterEach(() => Promise.all(guests.splice(0).map((guest) => guest.close())));
+
+/** A browser without an account. */
+async function openAsGuest(browser: Browser, link: string) {
+  const context = await browser.newContext();
+  guests.push(context);
+  const page = await context.newPage();
+  await setupClerkTestingToken({ page });
+  await page.goto(link);
+  return page;
+}
+
+async function join(page: Page, name: string) {
+  await page.getByLabel('Your name').fill(name);
+  await page.getByRole('button', { name: 'Join session' }).click();
+  await expect(editor(page)).toBeVisible();
+}
+
+test('a guest joins with a link and a name, and both see each other type', async ({ page, browser }) => {
+  await startSession(page);
+  await editor(page).fill('const answer = 42;');
+
+  const guest = await openAsGuest(browser, await getJoinLink(page));
+  await expect(guest.getByRole('heading', { name: 'Olivia invited you to code together' })).toBeVisible();
+
+  // A name is needed
+  await guest.getByRole('button', { name: 'Join session' }).click();
+  await expect(guest.getByText("Enter a name so others can see who's typing.")).toBeVisible();
+  await join(guest, 'Theo');
+
+  // They see what was there, and each other
+  await expect.poll(() => codeOn(guest)).toBe('const answer = 42;');
+  const people = page.getByRole('list', { name: 'People here' });
+  await expect(people.getByRole('button')).toHaveText(['Olivia (you)', 'Theo']);
+
+  // Typing at the same moment keeps both texts
+  await editor(page).press('ControlOrMeta+Home');
+  await editor(guest).press('ControlOrMeta+End');
+  await Promise.all([
+    editor(page).pressSequentially('// The question is unknown'),
+    editor(guest).pressSequentially(' // Life, the universe'),
+  ]);
+  const both = '// The question is unknownconst answer = 42; // Life, the universe';
+  await expect.poll(() => codeOn(page)).toBe(both);
+  await expect.poll(() => codeOn(guest)).toBe(both);
+  await expect(page.locator('.cm-person')).toHaveText('Theo');
+
+  // The language is shared as well
+  await page.getByRole('combobox', { name: 'Language' }).click();
+  await page.getByRole('option', { name: 'Python' }).click();
+  await expect(guest.getByText('solution.py')).toBeVisible();
+
+  // Nothing is lost on a reload
+  await page.reload();
+  await expect.poll(() => codeOn(page)).toBe(both);
+
+  await guest.getByRole('button', { name: 'Leave' }).click();
+  await expect(people.getByRole('button')).toHaveText(['Olivia (you)']);
+});
+
+test('edits made while the connection is down arrive later', async ({ page, browser }) => {
+  await startSession(page);
+  const guest = await openAsGuest(browser, await getJoinLink(page));
+
+  let down = false;
+  let current: WebSocketRoute | undefined;
+  await guest.routeWebSocket(/\/rooms\//, (socket) => {
+    if (down) return void socket.close();
+    current = socket;
+    socket.connectToServer();
+  });
+  await guest.reload(); // the route only works from the next page load
+  await join(guest, 'Theo');
+  await editor(guest).pressSequentially('one ');
+  await expect.poll(() => codeOn(page)).toBe('one ');
+
+  down = true;
+  await current!.close();
+  await expect(guest.getByText(/Reconnecting/)).toBeVisible();
+  await editor(guest).pressSequentially('two ');
+  await editor(page).press('ControlOrMeta+Home');
+  await editor(page).pressSequentially('zero ');
+  await expect(guest.getByText(/edits waiting/)).toBeVisible();
+
+  down = false;
+  await expect(guest.getByText('Saved')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => codeOn(guest)).toBe('zero one two ');
+  await expect.poll(() => codeOn(page)).toBe('zero one two ');
+});
+
+test('the owner turns the join link off, and old links stay dead', async ({ page, browser }) => {
+  await startSession(page);
+  const oldLink = await getJoinLink(page);
+
+  await page.getByRole('button', { name: 'Invite' }).click();
+  const linkSwitch = page.getByRole('switch', { name: 'Anyone with the link can join' });
+  await linkSwitch.click();
+  await expect(page.getByLabel('Join link')).toHaveValue('The link is off');
+
+  const guest = await openAsGuest(browser, oldLink);
+  const dead = guest.getByRole('heading', { name: "This link doesn't work any more" });
+  await expect(dead).toBeVisible();
+
+  await linkSwitch.click();
+  await expect(page.getByLabel('Join link')).toHaveValue(/\/join\//);
+  const newLink = await page.getByLabel('Join link').inputValue();
+  await guest.reload();
+  await expect(dead).toBeVisible();
+  await guest.goto(newLink);
+  await join(guest, 'Theo');
+});
+
+test('ending a session locks the code for everyone', async ({ page, browser }) => {
+  await startSession(page);
+  const link = await getJoinLink(page);
+  const guest = await openAsGuest(browser, link);
+  await join(guest, 'Theo');
+  await editor(guest).fill('done');
+  await expect.poll(() => codeOn(page)).toBe('done');
+
+  // Only the owner can end it
+  await expect(guest.getByRole('button', { name: 'End session' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click();
+
+  for (const person of [page, guest]) {
+    await expect(person.getByText('This session has ended. The code is locked.')).toBeVisible();
+    await expect(editor(person)).toHaveAttribute('contenteditable', 'false');
+    expect(await codeOn(person)).toBe('done');
+  }
+  await editor(guest).press('ControlOrMeta+z');
+  expect(await codeOn(guest)).toBe('done');
+
+  const late = await openAsGuest(browser, link);
+  await expect(late.getByRole('heading', { name: "This link doesn't work any more" })).toBeVisible();
+});
