@@ -1,10 +1,10 @@
 import { SignedIn } from '@clerk/nextjs';
 import { currentUser } from '@clerk/nextjs/server';
-import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import AddCodeSessionBtn from '@/components/AddCodeSessionBtn';
 import AddDocumentBtn from '@/components/AddDocumentBtn';
+import CommandMenu, { type CommandMenuItem } from '@/components/CommandMenu';
 import Header from '@/components/Header';
 import ItemMenu from '@/components/ItemMenu';
 import Notifications from '@/components/Notifications';
@@ -43,12 +43,13 @@ async function findExample() {
 }
 
 /** Up to three people each room is shared with, other than the user. Asks Clerk once, and only if there are any. */
-async function findFaces(rooms: RoomSummary[], email: string): Promise<Map<string, Face[]>> {
-  const others = new Map(rooms.map((room) => [room.id, Object.keys(room.usersAccesses).filter((e) => e !== email).slice(0, 3)]));
+async function findFaces(rooms: RoomSummary[], email: string): Promise<Map<string, { faces: Face[]; more: number }>> {
+  const everyone = new Map(rooms.map((room) => [room.id, Object.keys(room.usersAccesses).filter((e) => e !== email)]));
+  const others = new Map(Array.from(everyone, ([id, list]) => [id, list.slice(0, 3)]));
   const emails = Array.from(new Set(Array.from(others.values()).flat())).slice(0, 100);
   const people: (Face | null)[] = emails.length > 0 ? ((await getClerkUsers({ userIds: emails })) ?? []) : [];
   return new Map(
-    Array.from(others, ([id, list]) => [id, list.map((e) => people[emails.indexOf(e)]).filter((face): face is Face => Boolean(face))]),
+    Array.from(others, ([id, list]) => [id, { faces: list.map((e) => people[emails.indexOf(e)]).filter((face): face is Face => Boolean(face)), more: (everyone.get(id)?.length ?? 0) - list.length }]),
   );
 }
 
@@ -70,6 +71,18 @@ export default async function Home({ searchParams }: SearchParamProps) {
   const example = isEmpty ? await findExample() : undefined;
   const faces = await findFaces(shown, email);
 
+  const menuItems = (code: boolean): CommandMenuItem[] =>
+    rooms
+      .filter((room) => (room.metadata.kind === 'code') === code)
+      .sort((a, b) => lastTouched(b) - lastTouched(a))
+      .map(({ id, metadata, createdAt, lastConnectionAt }) => ({
+        id,
+        title: metadata.title,
+        href: `/${code ? 'code' : 'documents'}/${id}`,
+        note: lastConnectionAt ? `opened ${dateConverter(lastConnectionAt)}` : `created ${dateConverter(createdAt)}`,
+        ended: Boolean(metadata.ended),
+      }));
+
   const buttons = (
     <>
       {codeSessionsEnabled && <AddCodeSessionBtn />}
@@ -82,18 +95,15 @@ export default async function Home({ searchParams }: SearchParamProps) {
       <div className="home-glow fixed inset-0 -z-10" aria-hidden />
       <Header className="sticky top-0 z-20 !min-h-0 !flex-wrap gap-y-3 border-b border-white/10 !bg-dark-100/75 py-3 backdrop-blur-lg sm:px-8">
         {!isEmpty && (
-          <form role="search" className="relative order-last w-full md:order-none md:w-[min(440px,40vw)]">
-            <Search className="pointer-events-none absolute left-3.5 top-3 size-5 text-blue-100" aria-hidden />
-            <input
-              type="search"
-              name="q"
-              defaultValue={query}
-              placeholder="Search your work"
-              aria-label="Search your work"
-              className="glass h-11 w-full rounded-xl pl-11 pr-3 text-base text-white outline-none placeholder:text-blue-100 focus:border-blue-400"
-            />
-            {kind && <input type="hidden" name="kind" value={kind} />}
-          </form>
+          <CommandMenu
+            documents={menuItems(false)}
+            sessions={menuItems(true)}
+            userId={user.id}
+            email={email}
+            query={query}
+            kind={kind}
+            codeSessionsEnabled={codeSessionsEnabled}
+          />
         )}
         <div className="flex items-center justify-end gap-2 md:flex-1 lg:gap-4">
           <Notifications />
@@ -166,7 +176,7 @@ export default async function Home({ searchParams }: SearchParamProps) {
                     ended={Boolean(metadata.ended)}
                     preview={metadata.preview}
                     timeline={metadata.timeline}
-                    faces={faces.get(id)}
+                    {...faces.get(id)}
                     menu={metadata.creatorId === user.id && <ItemMenu roomId={id} title={metadata.title} isCode={isCode} />}
                   />
                 </li>

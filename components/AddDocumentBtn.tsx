@@ -19,7 +19,7 @@ export default function AddDocumentBtn({ userId, email }: AddDocumentBtnProps) {
   }
 
   return (
-    <Button type="button" onClick={create} disabled={creating} className="gradient-blue h-12 gap-2 rounded-xl px-5 text-base font-semibold shadow-md sm:h-11" aria-label="Start a blank document">
+    <Button type="button" onClick={create} disabled={creating} className="gradient-blue h-12 gap-2 rounded-xl px-5 text-base font-semibold shadow-[0_0_14px_rgba(61,139,255,0.35)] transition-shadow duration-150 hover:shadow-[0_0_20px_rgba(61,139,255,0.6)] sm:h-11" aria-label="Start a blank document">
       <Plus className="size-5" aria-hidden />
       Document
     </Button>

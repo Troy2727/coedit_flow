@@ -48,6 +48,7 @@
     "@radix-ui/react-tooltip": "^1.2.16",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
     "framer-motion": "^12.12.1",
     "lexical": "0.35.0",
     "lucide-react": "^0.408.0",

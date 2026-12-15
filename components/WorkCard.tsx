@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { Watcher } from '@/lib/codeConnection';
 import { cn } from '@/lib/utils';
-import Avatar from './Avatar';
+import AvatarGroup from './AvatarGroup';
 import CodePreview from './CodePreview';
 
 export type Face = { name: string; avatar: string };
@@ -26,6 +26,8 @@ type Props = {
   watcher?: Watcher;
   /** Who else has access. */
   faces?: Face[];
+  /** How many more have access than the faces shown. */
+  more?: number;
   /** The "more" button, for people who may do more than open it. */
   menu?: React.ReactNode;
 };
@@ -61,12 +63,12 @@ function PagePreview({ title, text }: { title: string; text?: string }) {
 }
 
 /** A document or code session on the home page. The whole card opens it, and a replay plays while the mouse is on it. */
-export default function WorkCard({ roomId, href, title, note, isCode, ended, preview, timeline, watcher, faces = [], menu }: Props) {
+export default function WorkCard({ roomId, href, title, note, isCode, ended, preview, timeline, watcher, faces = [], more, menu }: Props) {
   const [isPlaying, setIsPlaying] = useState(false);
   const Icon = isCode ? SquareCode : FileText;
   return (
     <div
-      className="glass relative flex flex-col overflow-hidden rounded-[20px] transition duration-200 focus-within:border-white/30 hover:border-white/25 hover:bg-white/[0.14] hover:shadow-2xl motion-safe:hover:-translate-y-1"
+      className="glass glass-frame card-glow relative flex flex-col overflow-hidden rounded-[20px] hover:bg-white/[0.14] motion-safe:hover:-translate-y-1"
       onPointerEnter={({ pointerType }) => {
         const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (ended && pointerType === 'mouse' && !isCalm) setIsPlaying(true);
@@ -112,14 +114,7 @@ export default function WorkCard({ roomId, href, title, note, isCode, ended, pre
           </span>
         )}
 
-        {faces.length > 0 && (
-          <span className="flex shrink-0 -space-x-2">
-            <span className="sr-only">Shared with {faces.map((face) => face.name).join(', ')}</span>
-            {faces.map((face, index) => (
-              <Avatar key={index} color="" ring="#27344D" photo={face.avatar} className="size-7" />
-            ))}
-          </span>
-        )}
+        {faces.length > 0 && <AvatarGroup people={faces} more={more} className="relative z-10" />}
 
         <div className="relative z-10 -my-2 empty:hidden">{menu}</div>
       </div>

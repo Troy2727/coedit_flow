@@ -131,13 +131,25 @@ export default function CodePreview({ roomId, ended, watcher, code = '', timelin
     };
   }, [isPlaying, roomId, watcher]);
 
-  const columns = saved.timeline ? readTimeline(saved.timeline) : IDLE;
+  // No code saved and none being replayed: show a hint instead of blank lines
+  const isEmpty = !playing && !saved.preview.trim();
+  const columns = saved.timeline && !isEmpty ? readTimeline(saved.timeline) : IDLE;
   const lines = (playing?.code ?? saved.preview).split('\n').slice(0, LINES);
 
   return (
     <>
       <span ref={box} className="block flex-1 overflow-hidden whitespace-pre px-4 pt-3 font-code text-[11.5px] leading-[1.55] sm:px-5 sm:pt-5 sm:text-[12.5px] sm:leading-[1.65]">
-        {lines.map((line, index) => <Line key={index} code={line} />)}
+        {isEmpty ? (
+          <span className="block text-blue-100/35">
+            <span className="block">{'// Nothing typed yet'}</span>
+            <span className="block">
+              {'// Open the session to start coding'}
+              <span className="ml-1 inline-block h-[1.1em] w-[0.5em] translate-y-[0.15em] animate-pulse bg-blue-100/35 motion-reduce:animate-none" />
+            </span>
+          </span>
+        ) : (
+          lines.map((line, index) => <Line key={index} code={line} />)
+        )}
       </span>
       <span className="flex h-8 shrink-0 items-center gap-[3px] bg-dark-100/40 px-4 sm:h-11 sm:px-5" data-timeline>
         {columns.map(({ color, level }, index) => (
