@@ -63,8 +63,11 @@
     border: 1px solid rgb(255 255 255 / 0.13);
   }
   /* A 1px gradient border that follows the element's own radius. Add to any rounded element; it replaces the plain border. */
-  .glass-frame {
+  /* :where() keeps this at zero priority, so an element's own `fixed`/`absolute` still wins (the Ctrl+K dialog) */
+  :where(.glass-frame) {
     position: relative;
+  }
+  .glass-frame {
     border: 0;
   }
   /* Drawn inside the padding box so an element with overflow hidden does not clip it */

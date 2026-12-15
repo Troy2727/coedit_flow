@@ -22,10 +22,27 @@ test('renamed documents can be found with search', async ({ page }) => {
 
   await page.goto(`/?q=${encodeURIComponent(title)}`);
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
-  await expect(page.getByLabel('Search your work')).toHaveValue(title);
+  await expect(page.getByRole('button', { name: 'Search your work' })).toContainText(title);
 
   await page.goto('/?q=no-document-has-this-title');
   await expect(page.getByText(/Nothing matches/)).toBeVisible();
+});
+
+test('Ctrl+K finds a document and opens it', async ({ page }) => {
+  const roomId = await createDocument(page);
+  const title = `Command menu ${Date.now()}`;
+  await renameDocument(page, title);
+
+  await page.goto('/');
+  const input = page.getByPlaceholder('Search your work');
+  // The shortcut works once the page's scripts have loaded, so keep pressing until it opens.
+  await expect(async () => {
+    await page.keyboard.press('Control+k');
+    await expect(input).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await input.fill(title);
+  await page.getByRole('option', { name: new RegExp(title) }).click();
+  await expect(page).toHaveURL(new RegExp(`/documents/${roomId}`));
 });
 
 test('the card on the home page shows how the document starts', async ({ page }) => {
