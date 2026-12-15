@@ -24,6 +24,8 @@ declare type RoomMetadata = {
   ended?: 'yes';
   preview?: string;
   timeline?: string;
+  /** Who typed in a code session, for the faces on its card (see lib/preview.ts). */
+  people?: string;
 };
 
 declare type User = {

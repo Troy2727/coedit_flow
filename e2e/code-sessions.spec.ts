@@ -340,6 +340,29 @@ test('the card on the home page shows the code', async ({ page }) => {
   await expect(card.getByText('const answer = 42')).toBeVisible();
 });
 
+test('the card on the home page shows who typed', async ({ page, browser }) => {
+  await startSession(page);
+  await editor(page).pressSequentially('let a = 1');
+  const guest = await openAsGuest(browser, await getJoinLink(page));
+  await join(guest, 'Gabriela');
+  await editor(guest).press('End');
+  await editor(guest).pressSequentially('\nlet b = 2');
+  await expect.poll(() => codeOn(page)).toContain('let b = 2');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const path = new URL(page.url()).pathname;
+  await guest.close();
+
+  // The first visit makes and saves the picture; the next one shows the faces from what was saved.
+  const card = page.getByRole('listitem').filter({ has: page.locator(`a[href="${path}"]`) });
+  await page.goto('/');
+  await expect(card.getByText('let b = 2')).toBeVisible();
+  await expect(async () => {
+    await page.reload();
+    await expect(card.getByText(/Typed by .*Gabriela/)).toBeAttached({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(card.locator('[tabindex="0"]')).toHaveCount(2);
+});
+
 test('a full session locks the code and says why', async ({ page }) => {
   // Filling a real session takes 100,000 edits, so this answers for the sync server
   let full = false;

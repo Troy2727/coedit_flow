@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
 import AvatarGroup from './AvatarGroup';
 import CodePreview from './CodePreview';
 
-export type Face = { name: string; avatar: string };
+/** A person's photo, or for someone known only by their cursor color in a code session, that color's face. */
+export type Face = { name: string; avatar?: string; color?: string };
 
 type Props = {
   roomId: string;
@@ -22,11 +23,13 @@ type Props = {
   /** What was saved for this card (see lib/preview.ts). */
   preview?: string;
   timeline?: string;
+  /** Code sessions only: who typed, as saved. */
+  people?: string;
   /** For a session of someone else, shown with its replay link. */
   watcher?: Watcher;
-  /** Who else has access. */
+  /** Who else has access, or for a code session, who typed. */
   faces?: Face[];
-  /** How many more have access than the faces shown. */
+  /** How many more than the faces shown. */
   more?: number;
   /** The "more" button, for people who may do more than open it. */
   menu?: React.ReactNode;
@@ -63,7 +66,7 @@ function PagePreview({ title, text }: { title: string; text?: string }) {
 }
 
 /** A document or code session on the home page. The whole card opens it, and a replay plays while the mouse is on it. */
-export default function WorkCard({ roomId, href, title, note, isCode, ended, preview, timeline, watcher, faces = [], more, menu }: Props) {
+export default function WorkCard({ roomId, href, title, note, isCode, ended, preview, timeline, people, watcher, faces = [], more, menu }: Props) {
   const [isPlaying, setIsPlaying] = useState(false);
   const Icon = isCode ? SquareCode : FileText;
   return (
@@ -77,7 +80,7 @@ export default function WorkCard({ roomId, href, title, note, isCode, ended, pre
     >
       <span aria-hidden className="relative flex h-[104px] flex-col overflow-hidden border-b border-white/10 bg-dark-100/45 sm:h-[200px]">
         {isCode ? (
-          <CodePreview roomId={roomId} ended={ended} watcher={watcher} code={preview} timeline={timeline} isPlaying={isPlaying} />
+          <CodePreview roomId={roomId} ended={ended} watcher={watcher} code={preview} timeline={timeline} people={people} isPlaying={isPlaying} />
         ) : (
           <PagePreview title={title} text={preview} />
         )}
@@ -114,7 +117,7 @@ export default function WorkCard({ roomId, href, title, note, isCode, ended, pre
           </span>
         )}
 
-        {faces.length > 0 && <AvatarGroup people={faces} more={more} className="relative z-10" />}
+        {faces.length > 0 && <AvatarGroup people={faces} more={more} label={isCode ? 'Typed by' : 'Shared with'} className="relative z-10" />}
 
         <div className="relative z-10 -my-2 empty:hidden">{menu}</div>
       </div>
