@@ -8,6 +8,8 @@ declare global {
     Storage: {
       /** Images uploaded into the document; ImageNode refers to them by file id. */
       images?: LiveMap<string, LiveFile>;
+      /** A code session's notes. Only its host may read them (see getSessionNotes). */
+      notes?: string;
     };
 
     /** Set by app/api/liveblocks-auth when a user connects. */

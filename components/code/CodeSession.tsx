@@ -13,6 +13,7 @@ import InviteLink from './InviteLink';
 import Notice from './Notice';
 import Replay from './Replay';
 import SessionHeader from './SessionHeader';
+import SessionNotes from './SessionNotes';
 
 type Props = {
   roomId: string;
@@ -105,6 +106,7 @@ function LiveSession({ roomId, title, host, guest, joinPath, onLeave, onRenamed,
       >
         {isOwner && state.ready && (
           <>
+            <SessionNotes roomId={roomId} />
             <InviteLink roomId={roomId} path={joinPath!} />
             <EndSession roomId={roomId} />
           </>
