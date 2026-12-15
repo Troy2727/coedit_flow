@@ -179,11 +179,11 @@
   <sub>Click the image to see it full size.</sub>
 </p>
 
-**Home: documents and code sessions, searchable and sorted by last opened**
+**Home: documents and code sessions, each card showing what is inside**
 
 <p align="center">
   <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/home.gif" title="Open this image full size">
-    <img src="docs/diagrams/renders/home.gif" alt="Home page with a search box and a list of documents and code sessions" width="100%" />
+    <img src="docs/diagrams/renders/home.gif" alt="Home page with a search box and cards that show what is inside each document and code session" width="100%" />
   </a>
   <br />
   <sub>Click the image to see it full size.</sub>
