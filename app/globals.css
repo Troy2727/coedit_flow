@@ -100,7 +100,7 @@
     @apply min-w-[78px] flex-1 border-none bg-transparent px-0 text-left text-base font-semibold leading-[24px] focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-xl md:text-center !important;
   }
   .view-only-tag { @apply rounded-md bg-dark-400/50 px-2 py-0.5 text-xs text-blue-100/50; }
-  .collaborators-list { @apply hidden items-center justify-end -space-x-3 overflow-hidden sm:flex; }
+  .collaborators-list { @apply hidden items-center justify-end sm:flex; }
   .share-input { @apply h-11 flex-1 border-none bg-dark-400 focus-visible:ring-0 focus-visible:ring-offset-0 !important; }
 
   .toolbar-wrapper {
