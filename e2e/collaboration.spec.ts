@@ -46,8 +46,8 @@ test('two editors see each other’s changes and presence in real time', async (
   await waitForEditor(guest.page);
 
   // Presence: each sees the other's avatar
-  await expect(page.getByAltText(`${GUEST.firstName} ${GUEST.lastName}`)).toBeVisible();
-  await expect(guest.page.getByAltText(`${OWNER.firstName} ${OWNER.lastName}`)).toBeVisible();
+  await expect(page.getByRole('group', { name: 'People in this document' })).toContainText(`${GUEST.firstName} ${GUEST.lastName}`);
+  await expect(guest.page.getByRole('group', { name: 'People in this document' })).toContainText(`${OWNER.firstName} ${OWNER.lastName}`);
 
   await editorOf(page).click();
   await page.keyboard.type('Hello from Olivia.', { delay: 20 });

@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import Avatar from './Avatar';
 import Hint from './Hint';
 
-type Person = { name: string; avatar?: string; color?: string };
+type Person = { name: string; avatar?: string; color?: string; ring?: string };
 
 const spring = { type: 'spring', stiffness: 300, damping: 17 } as const;
 
@@ -28,7 +28,7 @@ export default function AvatarGroup({ people, more = 0, label = 'Shared with', c
       {people.map((person, index) => (
         <Hint key={index} label={person.name} side="top">
           <motion.span tabIndex={0} whileHover={rise} whileFocus={rise} transition={spring} className="relative flex rounded-full outline-none hover:z-10 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-blue-400">
-            <Avatar color={person.color ?? ''} ring="#27344D" photo={person.avatar} className="size-8" />
+            <Avatar color={person.color ?? ''} ring={person.ring ?? '#27344D'} photo={person.avatar} className="size-8" />
           </motion.span>
         </Hint>
       ))}
