@@ -9,6 +9,7 @@ import Header from '@/components/Header';
 import ItemMenu from '@/components/ItemMenu';
 import Notifications from '@/components/Notifications';
 import UserMenu from '@/components/UserMenu';
+import WhatsNew from '@/components/WhatsNew';
 import WorkCard, { type Face } from '@/components/WorkCard';
 import { getDocuments } from '@/lib/actions/room.actions';
 import { getClerkUsers } from '@/lib/actions/user.actions';
@@ -33,7 +34,7 @@ const filters = [
 ];
 
 /** A finished session of ours, for people who have nothing of their own yet. Only shown while its replay link is on. */
-const EXAMPLE_SESSION = 'JP-ayFEk0rimEHnuSYxn9';
+const EXAMPLE_SESSION = 'e6V5XwZfxiNJepHNTGffi';
 
 async function findExample() {
   const session = await findSession(EXAMPLE_SESSION).catch(() => undefined);
@@ -69,7 +70,7 @@ export default async function Home({ searchParams }: SearchParamProps) {
     .sort((a, b) => lastTouched(b) - lastTouched(a));
 
   const isEmpty = rooms.length === 0;
-  const example = isEmpty ? await findExample() : undefined;
+  const example = await findExample();
   const faces = await findFaces(shown, email);
 
   const menuItems = (code: boolean): CommandMenuItem[] =>
@@ -137,6 +138,8 @@ export default async function Home({ searchParams }: SearchParamProps) {
               {buttons}
             </div>
           </div>
+
+          {example && <WhatsNew href={example.href} />}
 
           <nav aria-label="Show" className="glass mb-5 mt-4 flex gap-1 rounded-[14px] p-1 sm:mb-6 sm:mt-7 sm:w-fit">
             {filters.map((filter) => (
