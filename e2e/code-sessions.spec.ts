@@ -260,6 +260,60 @@ test('ending a session opens the replay for everyone', async ({ page, browser })
   await expect(late.getByRole('heading', { name: "This link doesn't work any more" })).toBeVisible();
 });
 
+test('the host is told when a guest pastes code or leaves the page, and the replay shows it', async ({ page, browser }) => {
+  await startSession(page);
+  const guest = await openAsGuest(browser, await getJoinLink(page));
+  await join(guest, 'Gabriela');
+
+  // A paste, as the browser sends it
+  await editor(guest).click();
+  await editor(guest).evaluate((box) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'function add(a, b) {\n  return a + b;\n}');
+    box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect.poll(() => codeOn(page)).toContain('return a + b;');
+  await expect(page.getByText('Gabriela pasted 3 lines')).toBeVisible();
+
+  // Away for a few seconds, then back
+  await guest.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await guest.waitForTimeout(3500);
+  await guest.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByText(/^Gabriela left the page for \d+ seconds$/)).toBeVisible();
+
+  // A small paste, like a name, isn't worth telling
+  await editor(guest).evaluate((box) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'total');
+    box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect.poll(() => codeOn(page)).toContain('total');
+
+  await endSession(page);
+  await expect(page.getByRole('button', { name: /^Gabriela pastes 3 lines/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: /^Gabriela leaves the page for \d+ seconds/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /pastes 1 line/ })).toHaveCount(0);
+});
+
+test('only the host has notes, and they are kept for the replay', async ({ page, browser }) => {
+  await startSession(page);
+  const guest = await openAsGuest(browser, await getJoinLink(page));
+  await join(guest, 'Gabriela');
+  await expect(guest.getByRole('button', { name: 'Notes' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Notes' }).click();
+  const notes = page.getByRole('dialog').getByRole('textbox', { name: 'Notes' });
+  await expect(notes).toBeEnabled();
+  await notes.fill('Clear thinking, asked good questions.');
+  await expect(page.getByRole('dialog').getByRole('status')).toHaveText('Saved');
+  await page.keyboard.press('Escape');
+
+  await endSession(page);
+  await expect(guest.getByRole('button', { name: 'Notes' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Notes' }).click();
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Notes' })).toHaveValue('Clear thinking, asked good questions.');
+});
+
 test('anyone with the replay link can watch, until the owner turns it off', async ({ page, browser }) => {
   await startSession(page);
   await editor(page).fill('const answer = 42;');

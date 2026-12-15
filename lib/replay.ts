@@ -1,5 +1,6 @@
 import { ChangeSet, Text } from '@codemirror/state';
 import * as Y from 'yjs';
+import { addedAlerts, type Alert, alertsIn } from './codeAlerts';
 import { fromBase64, type GetPass } from './codeConnection';
 import type { Host } from './codeSessions';
 import { readSuggestion, suggestionsIn } from './codeSuggestions';
@@ -96,7 +97,7 @@ export function buildReplay(changes: SavedChange[], endedAt: number, host: Host)
   const typing: { stop: number; at: number; finished: boolean }[] = []; // by person
   const suggestions = suggestionsIn(doc);
   const suggesters = new Map<string, SavedChange>(); // the change that made each suggestion, by its id
-  const news: { change: SavedChange; text: string }[] = []; // about suggestions
+  const news: { change: SavedChange; text: string }[] = []; // about suggestions and alerts
   let start = 0;
   let change: SavedChange;
 
@@ -131,6 +132,11 @@ export function buildReplay(changes: SavedChange[], endedAt: number, host: Host)
       if (status === 'withdrawn') news.push({ change, text: `${name} takes a suggestion back` });
       if (status === 'open') news.push({ change, text: `${name} reopens ${whose} suggestion` });
     });
+  });
+
+  // Who it was comes from the sync server, not from what the alert says
+  alertsIn(doc).observe((event) => {
+    for (const alert of addedAlerts(event)) news.push({ change, text: alertText(people[whoIs(change)].name, alert) });
   });
 
   /** The change that made the suggestion which this transaction accepts, if it does. */
@@ -328,6 +334,12 @@ export function asClock(time: number): string {
 export function clockParts(time: number): [number, number, number] {
   const seconds = Math.floor(time / 1000);
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+}
+
+/** "Gabe pastes 12 lines" in the replay, or "Gabe pasted 12 lines" as it happens. */
+export function alertText(name: string, alert: Alert, isLive = false): string {
+  if (alert.kind === 'paste') return `${name} ${isLive ? 'pasted' : 'pastes'} ${count(alert.lines, 'line')}`;
+  return `${name} ${isLive ? 'left' : 'leaves'} the page for ${inWords(alert.seconds * 1000)}`;
 }
 
 export const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;

@@ -13,6 +13,7 @@ import { redirect } from 'next/navigation';
 import { linkFields, type LinkKind, linkPath, signPass } from '../codeSessions';
 import { liveblocks } from '../liveblocks';
 import { MAX_PREVIEW } from '../preview';
+import { MAX_NOTES } from '../sessionNotes';
 import { getAccessType, parseStringify } from '../utils';
 
 class AccessDenied extends Error {}
@@ -140,6 +141,24 @@ export const updateDocument = async (roomId: string, title: string) =>
     const room = await liveblocks.updateRoom(roomId, { metadata: { title } });
     revalidatePath(`/documents/${roomId}`);
     return parseStringify(room);
+  });
+
+/**
+ * The host's private notes on a code session. They are kept in the room's Liveblocks storage, which nobody
+ * else can reach: guests and replay watchers only ever talk to the sync server, never to this room.
+ */
+export const getSessionNotes = async (roomId: string) =>
+  attempt('load notes', async () => {
+    await roomFor(roomId, 'creator');
+    const { notes } = await liveblocks.getStorageDocument(roomId, 'json');
+    return typeof notes === 'string' ? notes : '';
+  });
+
+export const saveSessionNotes = async (roomId: string, notes: string) =>
+  attempt('save notes', async () => {
+    await roomFor(roomId, 'creator');
+    await liveblocks.mutateStorage(roomId, ({ root }) => root.set('notes', String(notes).slice(0, MAX_NOTES)));
+    return true;
   });
 
 /** Saves what the card on the home page shows. */

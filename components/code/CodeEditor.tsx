@@ -21,6 +21,7 @@ import { asLanguage, languages } from './languages';
 import { liveCursors } from './liveCursors';
 import { suggestionMarks } from './suggestionMarks';
 import { SuggestButton, SuggestionList, SuggestionsButton, useSuggestions } from './Suggestions';
+import { useAlerts } from './useAlerts';
 
 // The sync server refuses changes over 1 MiB
 const MAX_LENGTH = 100_000;
@@ -60,6 +61,7 @@ export default function CodeEditor({ connection, state, host }: { connection: Co
   const { me, people } = state;
   const canEdit = state.role !== 'viewer' && !state.full;
   const suggestions = useSuggestions(connection.doc);
+  useAlerts(connection, state, canEdit, holder);
 
   useEffect(() => {
     const text = connection.doc.getText('code');
