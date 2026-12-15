@@ -1,15 +1,23 @@
 'use client';
 
-import { useInboxNotifications, useUnreadInboxNotificationsCount } from '@liveblocks/react/suspense';
+import { useState } from 'react';
+import {
+  useInboxNotifications,
+  useMarkAllInboxNotificationsAsRead,
+  useUnreadInboxNotificationsCount,
+} from '@liveblocks/react/suspense';
 import { InboxNotification, InboxNotificationList, LiveblocksUiConfig } from '@liveblocks/react-ui';
-import { Bell } from 'lucide-react';
+import { Bell, BellOff } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Segmented } from '@/components/ui/segmented';
 
-/** Bell icon with a dot for unread notifications; opens the unread list. */
+/** Bell icon with a dot for unread notifications; opens the Unread / All list. */
 export default function Notifications() {
   const { inboxNotifications } = useInboxNotifications();
   const { count } = useUnreadInboxNotificationsCount();
-  const unread = inboxNotifications.filter((n) => !n.readAt);
+  const markAllAsRead = useMarkAllInboxNotificationsAsRead();
+  const [tab, setTab] = useState<'unread' | 'all'>('unread');
+  const shown = tab === 'unread' ? inboxNotifications.filter((n) => !n.readAt) : inboxNotifications;
 
   return (
     <Popover>
@@ -21,10 +29,30 @@ export default function Notifications() {
         {count > 0 && <span className="absolute right-2 top-2 z-20 size-2 rounded-full bg-blue-500" />}
       </PopoverTrigger>
       <PopoverContent align="end" className="shad-popover">
+        <div className="mb-3 flex items-center justify-between gap-3 px-1">
+          <h2 className="text-base font-semibold text-white">Notifications</h2>
+          <button
+            type="button"
+            onClick={markAllAsRead}
+            disabled={count === 0}
+            className="text-sm font-medium text-blue-100 transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-40"
+          >
+            Mark all as read
+          </button>
+        </div>
+        <Segmented
+          label="Filter notifications"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'unread', label: `Unread (${count})` },
+            { value: 'all', label: 'All' },
+          ]}
+          className="flex-1"
+        />
         <LiveblocksUiConfig overrides={{ INBOX_NOTIFICATION_TEXT_MENTION: (user) => <>{user} mentioned you.</> }}>
           <InboxNotificationList>
-            {unread.length === 0 && <p className="py-2 text-center text-dark-500">No new notifications</p>}
-            {unread.map((notification) => (
+            {shown.map((notification) => (
               <InboxNotification
                 key={notification.id}
                 inboxNotification={notification}
@@ -51,6 +79,12 @@ export default function Notifications() {
               />
             ))}
           </InboxNotificationList>
+          {shown.length === 0 && (
+            <div className="flex flex-col items-center gap-2 py-8 text-dark-500">
+              <BellOff className="size-8" />
+              <p className="text-sm">{tab === 'unread' ? "You're all caught up" : 'No notifications yet'}</p>
+            </div>
+          )}
         </LiveblocksUiConfig>
       </PopoverContent>
     </Popover>
