@@ -47,18 +47,22 @@ type Props = {
   watcher?: Watcher;
   code?: string;
   timeline?: string;
+  /** Who typed, as saved (see lib/preview.ts). */
+  people?: string;
   /** Types the code again, as it was written. */
   isPlaying: boolean;
 };
 
 /** The top of a code session's card: its first lines, and who was typing when. */
-export default function CodePreview({ roomId, ended, watcher, code = '', timeline = '', isPlaying }: Props) {
+export default function CodePreview({ roomId, ended, watcher, code = '', timeline = '', people = '', isPlaying }: Props) {
   const [saved, setSaved] = useState({ preview: code, timeline });
   const box = useRef<HTMLSpanElement>(null);
   const [playing, setPlaying] = useState<{ code: string; progress: number }>();
   const recording = useRef<Replay>();
 
-  // Nothing is saved yet, or people may have typed since: make the picture once the card is on the screen
+  // Nothing is saved yet, or people may have typed since: make the picture once the card is on the screen.
+  // Sessions that ended before cards showed who typed are not loaded again for it: on a page full of them,
+  // those loads slowed the sync server enough that live sessions could not connect.
   useEffect(() => {
     if (ended && timeline) return;
     let isGone = false;
@@ -71,7 +75,9 @@ export default function CodePreview({ roomId, ended, watcher, code = '', timelin
           if (ended) recording.current = replay;
           const now = previewOfReplay(replay);
           setSaved(now);
-          if (!watcher && (now.preview !== code || now.timeline !== timeline)) void savePreview(roomId, now.preview, now.timeline);
+          if (!watcher && (now.preview !== code || now.timeline !== timeline || now.people !== people)) {
+            void savePreview(roomId, now.preview, now.timeline, now.people);
+          }
         })
         .catch(() => undefined); // the card stays as it was
     });
@@ -80,7 +86,7 @@ export default function CodePreview({ roomId, ended, watcher, code = '', timelin
       isGone = true;
       observer.disconnect();
     };
-  }, [roomId, ended, watcher, code, timeline]);
+  }, [roomId, ended, watcher, code, timeline, people]);
 
   useEffect(() => {
     if (!isPlaying) return;

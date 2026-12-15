@@ -13,6 +13,7 @@ import WorkCard, { type Face } from '@/components/WorkCard';
 import { getDocuments } from '@/lib/actions/room.actions';
 import { getClerkUsers } from '@/lib/actions/user.actions';
 import { codeSessionsEnabled, findSession, linkPath } from '@/lib/codeSessions';
+import { readPeople } from '@/lib/preview';
 import { cn, dateConverter } from '@/lib/utils';
 
 interface RoomSummary {
@@ -38,8 +39,8 @@ async function findExample() {
   const session = await findSession(EXAMPLE_SESSION).catch(() => undefined);
   const href = session && linkPath('replay', session);
   if (!href) return undefined;
-  const { title, preview, timeline } = session.metadata as RoomMetadata;
-  return { roomId: session.id, href, title, preview, timeline, watcher: { replayKey: href.split('/').pop() as string } };
+  const { title, preview, timeline, people } = session.metadata as RoomMetadata;
+  return { roomId: session.id, href, title, preview, timeline, people, ...readPeople(people), watcher: { replayKey: href.split('/').pop() as string } };
 }
 
 /** Up to three people each room is shared with, other than the user. Asks Clerk once, and only if there are any. */
@@ -176,7 +177,8 @@ export default async function Home({ searchParams }: SearchParamProps) {
                     ended={Boolean(metadata.ended)}
                     preview={metadata.preview}
                     timeline={metadata.timeline}
-                    {...faces.get(id)}
+                    people={metadata.people}
+                    {...(isCode ? readPeople(metadata.people) : faces.get(id))}
                     menu={metadata.creatorId === user.id && <ItemMenu roomId={id} title={metadata.title} isCode={isCode} />}
                   />
                 </li>

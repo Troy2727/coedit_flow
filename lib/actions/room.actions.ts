@@ -143,10 +143,14 @@ export const updateDocument = async (roomId: string, title: string) =>
   });
 
 /** Saves what the card on the home page shows. */
-export const savePreview = async (roomId: string, preview: string, timeline = '') =>
+export const savePreview = async (roomId: string, preview: string, timeline = '', people = '') =>
   attempt('save a preview', async () => {
     await roomFor(roomId, 'editor');
-    const metadata = { preview: String(preview).slice(0, MAX_PREVIEW), timeline: String(timeline).slice(0, MAX_PREVIEW) || null };
+    const metadata = {
+      preview: String(preview).slice(0, MAX_PREVIEW),
+      timeline: String(timeline).slice(0, MAX_PREVIEW) || null,
+      people: String(people).slice(0, MAX_PREVIEW) || null,
+    };
     await liveblocks.updateRoom(roomId, { metadata });
     return true;
   });
