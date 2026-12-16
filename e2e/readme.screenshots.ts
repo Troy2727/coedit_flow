@@ -203,7 +203,28 @@ test('capture a code session and its replay', async ({ page, browser }) => {
   await theo.keyboard.press('ControlOrMeta+End');
   await writeCode(theo, ['', 'return day;', '}']);
   await page.keyboard.press('ControlOrMeta+End');
-  await writeCode(page, ['', '', 'merge([{ start: 9, end: 10.5 }, { start: 10, end: 11 }]); // [{ start: 9, end: 11 }]']);
+  await writeCode(page, ['', '', 'console.log(merge([{ start: 9, end: 10.5 }, { start: 10, end: 11 }]));']);
+
+  // Olivia adds tests and runs them. Back-to-back meetings should stay apart, and the code joins them.
+  await page.getByRole('button', { name: 'Tests' }).click();
+  const tests = page.getByRole('dialog');
+  const cases = [
+    ['merge([{ start: 9, end: 10.5 }, { start: 10, end: 11 }])', '[{ start: 9, end: 11 }]'],
+    ['merge([{ start: 13, end: 14 }, { start: 8, end: 9 }])', '[{ start: 8, end: 9 }, { start: 13, end: 14 }]'],
+    ['merge([{ start: 9, end: 10 }, { start: 10, end: 11 }])', '[{ start: 9, end: 10 }, { start: 10, end: 11 }]'],
+  ];
+  for (let n = 0; n < cases.length; n++) {
+    if (n) await tests.getByRole('button', { name: 'Add test' }).click();
+    await tests.getByLabel(`Test ${n + 1} call`).fill(cases[n][0]);
+    await tests.getByLabel(`Test ${n + 1} expected`).fill(cases[n][1]);
+  }
+  await tests.getByRole('button', { name: 'Save tests' }).click();
+  await expect(tests).toBeHidden();
+  await page.getByRole('button', { name: 'Run' }).click();
+  await expect(page.getByRole('region', { name: 'Output' }).getByText('Failed', { exact: true })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: `${OUT}/run-tests.png` });
 
   await page.getByRole('button', { name: 'End session' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click();
