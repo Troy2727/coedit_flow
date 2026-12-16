@@ -505,3 +505,81 @@ test('code runs walled off, and an endless loop is stopped', async ({ page }) =>
   await expect(output.getByRole('alert')).toHaveText(/Stopped after 5 seconds/, { timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Run' })).toBeEnabled();
 });
+
+test('Python runs too, with tests, errors and the 5-second stop', async ({ page }) => {
+  await startSession(page);
+  await page.getByRole('combobox', { name: 'Language' }).click();
+  await page.getByRole('option', { name: 'Python' }).click();
+  await pasteCode(page, 'def add(a, b):\n    return a + b\n\nprint("sum is", add(1, 2))');
+
+  await page.getByRole('button', { name: 'Tests' }).click();
+  const tests = page.getByRole('dialog');
+  await tests.getByLabel('Test 1 call').fill('add(2, 3)');
+  await tests.getByLabel('Test 1 expected').fill('5');
+  await tests.getByRole('button', { name: 'Add test' }).click();
+  await tests.getByLabel('Test 2 call').fill('add("a", "b")');
+  await tests.getByLabel('Test 2 expected').fill('"ba"');
+  await tests.getByRole('button', { name: 'Save tests' }).click();
+  await expect(tests).toBeHidden();
+
+  await page.getByRole('button', { name: 'Run' }).click();
+  const output = page.getByRole('region', { name: 'Output' });
+  await expect(output.getByText('sum is 3')).toBeVisible({ timeout: 60_000 }); // the first Run fetches Python
+  await expect(output.getByRole('status')).toContainText('1 of 2 tests passed');
+  await expect(output.getByText("Got 'ab'")).toBeVisible();
+
+  await pasteCode(page, 'print(1 / 0)', { replacing: true });
+  await expect.poll(() => codeOn(page)).toBe('print(1 / 0)');
+  await page.getByRole('button', { name: 'Run' }).click();
+  await expect(output.getByRole('alert')).toHaveText(/ZeroDivisionError: division by zero \(line 1\)/);
+
+  await pasteCode(page, 'while True:\n    pass', { replacing: true });
+  await page.getByRole('button', { name: 'Run' }).click();
+  await expect(output.getByRole('alert')).toHaveText(/Stopped after 5 seconds/, { timeout: 15_000 });
+
+  // Python starts again after being stopped
+  await pasteCode(page, 'print("back")', { replacing: true });
+  await expect.poll(() => codeOn(page)).toBe('print("back")');
+  await page.getByRole('button', { name: 'Run' }).click();
+  await expect(output.getByText('back', { exact: true })).toBeVisible({ timeout: 60_000 });
+});
+
+test('Go runs too, with tests, errors and the 5-second stop', async ({ page }) => {
+  await startSession(page);
+  await page.getByRole('combobox', { name: 'Language' }).click();
+  await page.getByRole('option', { name: 'Go' }).click();
+  await pasteCode(page, 'package main\n\nimport "fmt"\n\nfunc add(a, b int) int {\n\treturn a + b\n}\n\nfunc main() {\n\tfmt.Println("sum is", add(1, 2))\n}');
+
+  await page.getByRole('button', { name: 'Tests' }).click();
+  const tests = page.getByRole('dialog');
+  await tests.getByLabel('Test 1 call').fill('add(2, 3)');
+  await tests.getByLabel('Test 1 expected').fill('5');
+  await tests.getByRole('button', { name: 'Add test' }).click();
+  await tests.getByLabel('Test 2 call').fill('add(2, 2)');
+  await tests.getByLabel('Test 2 expected').fill('5');
+  await tests.getByRole('button', { name: 'Save tests' }).click();
+  await expect(tests).toBeHidden();
+
+  await page.getByRole('button', { name: 'Run' }).click();
+  const output = page.getByRole('region', { name: 'Output' });
+  await expect(output.getByText('sum is 3')).toBeVisible({ timeout: 60_000 }); // the first Run fetches Go
+  await expect(output.getByText('sum is 3')).toHaveCount(1); // main runs once, not again for each test
+  await expect(output.getByRole('status')).toContainText('1 of 2 tests passed');
+  await expect(output.getByText('Got 4')).toBeVisible();
+
+  await pasteCode(page, 'package main\n\nfunc main() {\n\tvar list []int\n\t_ = list[3]\n}', { replacing: true });
+  await expect.poll(() => codeOn(page)).toContain('list[3]');
+  await page.getByRole('button', { name: 'Run' }).click();
+  await expect(output.getByRole('alert')).toHaveText(/^panic: /);
+
+  await pasteCode(page, 'package main\n\nfunc main() {\n\tfor {\n\t}\n}', { replacing: true });
+  await expect.poll(() => codeOn(page)).toContain('for {');
+  await page.getByRole('button', { name: 'Run' }).click();
+  await expect(output.getByRole('alert')).toHaveText(/Stopped after 5 seconds/, { timeout: 15_000 });
+
+  // Go starts again after being stopped
+  await pasteCode(page, 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("back")\n}', { replacing: true });
+  await expect.poll(() => codeOn(page)).toContain('"back"');
+  await page.getByRole('button', { name: 'Run' }).click();
+  await expect(output.getByText('back', { exact: true })).toBeVisible({ timeout: 60_000 });
+});

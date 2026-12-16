@@ -64,7 +64,7 @@ export default function CodeEditor({ roomId, connection, state, host }: { roomId
   const suggestions = useSuggestions(connection.doc);
   useAlerts(connection, state, canEdit, holder);
   const canRun = languages[language].canRun;
-  const runner = useRunner(roomId, connection, state, language === 'typescript');
+  const runner = useRunner(roomId, connection, state, language);
   const nameOf = (id: string) => people.find((person) => person.id === id)?.name ?? (id === host.id ? host.name : 'Someone');
 
   useEffect(() => {
