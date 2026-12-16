@@ -41,6 +41,7 @@ import { ImageNode } from './nodes/ImageNode';
 import { SuggestionNode } from './nodes/SuggestionNode';
 import DocumentOutline from './plugins/DocumentOutline';
 import ExportMenu from './plugins/ExportMenu';
+import FindReplace from './plugins/FindReplace';
 import CardPreview from './plugins/CardPreview';
 import FloatingToolbarPlugin from './plugins/FloatingToolbarPlugin';
 import theme from './plugins/Theme';
@@ -113,6 +114,7 @@ export function Editor({ roomId, currentUserType, isCreator, title, preview }: E
             </p>
           )}
           <div className="flex items-center gap-1">
+            <FindReplace canEdit={canEdit} />
             <WordCount />
             <ExportMenu title={title} />
             {canEdit && (
