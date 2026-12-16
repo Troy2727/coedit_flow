@@ -58,6 +58,7 @@
     "react": "^18",
     "react-dom": "^18",
     "sonner": "^2.0.8",
+    "sucrase": "^3.35.1",
     "tailwind-merge": "^2.4.0",
     "tailwindcss-animate": "^1.0.7",
     "y-codemirror.next": "^0.3.6",
