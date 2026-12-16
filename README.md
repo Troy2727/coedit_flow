@@ -87,6 +87,8 @@
 - Start a session and send the link: people join with just a name, no account needed
 - Write JavaScript, TypeScript, Python, or Go together, with live cursors and syntax colors. Click a person to jump to their cursor
 - Suggest a change to the code: everyone sees it in red and green, and the host accepts or rejects it
+- **Run** the code in any of the four languages and see what it prints. The host adds **tests** (a call and what it should give), and each one shows **Passed**, **Failed** with what the code gave, or **Not run**. Hidden tests are seen only by the host
+- The host can keep private notes, and is told when a guest pastes code or leaves the page
 - Keep typing when the connection drops; your changes are sent when it comes back
 - When the host ends the session, the code is locked and everyone gets the **replay**: watch the code being written at 1× to 8×, with the quiet time skipped
 - See who wrote what: the timeline and the code show each person in their own color, and a click on a person shows only their work
@@ -96,7 +98,7 @@
 ### <img src="docs/icons/users.svg" width="20" height="20" alt="" /> Real-time collaboration
 - Multiple people edit the same document simultaneously; changes merge without conflicts (CRDT)
 - Live cursors and selections labelled with each collaborator's name, in one of 12 colors you can pick yourself
-- Avatars of everyone currently in the document
+- Avatars of everyone currently in the document, on a computer and on a phone
 
 ### <img src="docs/icons/pen-line.svg" width="20" height="20" alt="" /> Rich-text editing
 - Headings, bold, italic, underline, strikethrough, text alignment, and undo/redo
@@ -134,6 +136,8 @@
 ### <img src="docs/icons/house.svg" width="20" height="20" alt="" /> Documents home
 - Documents and code sessions in one list, with search by title
 - Sorted by when each one was last opened
+- Each card shows faces: who a document is shared with, and who typed in a code session
+- A "What's new" card points new users to an example session, and can be dismissed
 
 ---
 
@@ -144,6 +148,16 @@
 <p align="center">
   <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/code-session.gif" title="Open this image full size">
     <img src="docs/diagrams/renders/code-session.gif" alt="A LiveDocs code session: three people write a TypeScript function together, with their names next to their cursors" width="100%" />
+  </a>
+  <br />
+  <sub>Click the image to see it full size.</sub>
+</p>
+
+**Run and tests: run the code in any language, and see which tests pass**
+
+<p align="center">
+  <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/run-tests.gif" title="Open this image full size">
+    <img src="docs/diagrams/renders/run-tests.gif" alt="A LiveDocs code session after Run: what the code printed, and three tests marked Passed, Passed and Failed, with what the code gave" width="100%" />
   </a>
   <br />
   <sub>Click the image to see it full size.</sub>
@@ -258,6 +272,7 @@ flowchart LR
 - **Authorization on the server, not just in the UI.** Next.js server actions are public HTTP endpoints, so hiding a button isn't security. Every action re-verifies the Clerk session and checks the caller's role on that room before touching data: editors can rename and share, only owners can delete, and nobody can change the owner's access. Liveblocks separately enforces room permissions on the real-time connection.
 - **One permissions model for invites and link sharing.** Invited users get per-email access. "Anyone with the link" maps to the room's default access, and every server-side check falls back to it.
 - **Code sessions that don't lose what you type.** The Go server confirms a change only after it's saved to disk. A browser keeps every unconfirmed change and sends it again after reconnecting, and the server recognizes repeats, so a dropped connection loses nothing and saves nothing twice. One test kills the server while people are typing, starts it again, and checks that every confirmed change is still there.
+- **Running other people's code without risk.** Run happens in the browser, in a worker inside a sandboxed frame with its own content security policy: no cookies, no storage, no access to the page, and no network (Python may only fetch Python itself). Code that runs longer than 5 seconds is stopped by throwing the worker away. TypeScript becomes JavaScript with [Sucrase](https://github.com/alangpierce/sucrase), Python runs on [Pyodide](https://pyodide.org), and Go on [Yaegi](https://github.com/traefik/yaegi), a Go interpreter built for the browser (see [go-runner](go-runner/README.md)). Python and Go stay loaded between runs, so only the first Run waits for the download.
 - **A replay that isn't a video.** The browser rebuilds the code from the same numbered changes the server saved. So the replay is sharp at any size, jumps to any moment, and knows who wrote every character.
 - **Guests without accounts, still checked.** To connect, everyone needs a signed pass that lasts one minute and names the session and what they may do there. The Next.js server signs it and the Go server checks it, so the Go server never needs access to Clerk or Liveblocks. Passes are never put in a URL.
 - **End-to-end tests with two real browsers.** Playwright signs in two Clerk test users and verifies that one user's typing and cursor appear in the other's browser live. It also covers viewer restrictions, link sharing, version restore, and formatting. Making this suite reliable surfaced three real issues:
@@ -306,6 +321,7 @@ flowchart LR
 | Editor | [Lexical](https://lexical.dev) with list, link, markdown, and table-of-contents plugins |
 | Real-time | [Liveblocks](https://liveblocks.io) (Yjs CRDT sync, presence, comments, notifications, version history) |
 | Code sessions | [CodeMirror 6](https://codemirror.net) and [Yjs](https://yjs.dev) in the browser; a [Go](https://go.dev) server with [coder/websocket](https://github.com/coder/websocket) and [SQLite](https://www.sqlite.org) |
+| Running code | [Sucrase](https://github.com/alangpierce/sucrase) for TypeScript, [Pyodide](https://pyodide.org) for Python, [Yaegi](https://github.com/traefik/yaegi) for Go, all in the browser |
 | Auth | [Clerk](https://clerk.com) (Google OAuth, email + password) |
 | UI | [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) (Radix), [Lucide](https://lucide.dev) icons, [Sonner](https://sonner.emilkowal.ski) messages, [NumberFlow](https://number-flow.barvian.me) |
 | Testing | [Playwright](https://playwright.dev) with [@clerk/testing](https://clerk.com/docs/testing/playwright/overview), and Go tests for the sync server |
@@ -392,7 +408,9 @@ components/
 lib/actions/                      Server actions with session and role checks
 lib/codeConnection.ts             One browser's live connection to a code session
 lib/replay.ts                     Turns the saved changes of a code session into its replay
+lib/runCode.ts, runPython.ts, runGo.ts  Run the code and its tests in a sandboxed worker
 sync-server/                      Go server that saves and shares code session changes
+go-runner/                        Go interpreter built for the browser, for Run in Go sessions
 e2e/                              Playwright end-to-end tests
 docs/                             Pictures and diagrams of this README, with their sources
 ```

@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- README screenshot animation (HyperFrames). Render from docs/: npx hyperframes@0.8.166 render . -c diagrams/screens/run-tests.html -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1600, height=1150" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../diagram.css" />
+  </head>
+  <body>
+    <div id="run-tests" data-composition-id="main" data-start="0" data-duration="8" data-width="1600" data-height="1150">
+      <script src="../diagram.js"></script>
+      <script>
+        window.__timelines["main"] = LiveDocsDiagram.screen(document.getElementById("run-tests"), "Run the code and its tests", {
+            "src": "../../images/run-tests.png",
+            "alt": "A LiveDocs code session after Run: what the code printed, and three tests marked Passed, Passed and Failed, with what the code gave",
+            "callouts": [
+              { "x": 296, "y": 95, "w": 136, "h": 54, "label": "run it, in any language", "lx": 590, "ly": 104 },
+              { "x": 1474, "y": 686, "w": 112, "h": 54, "label": "the host writes the tests", "lx": 1150, "ly": 630 },
+              { "x": 18, "y": 808, "w": 106, "h": 68, "label": "passed", "lx": 1290, "ly": 818 },
+              { "x": 18, "y": 872, "w": 372, "h": 60, "label": "failed, with what it gave", "lx": 1290, "ly": 884 }
+            ]
+          });
+      </script>
+    </div>
+  </body>
+</html>
