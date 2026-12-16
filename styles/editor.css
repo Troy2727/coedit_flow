@@ -99,6 +99,20 @@ body {
   border-radius: 4px;
 }
 
+/* A horizontal line: a 2px rule with room around it to click it */
+.editor-hr {
+  box-sizing: content-box;
+  height: 2px;
+  margin: 1em 0;
+  padding: 4px 0;
+  border: none;
+  background: var(--line);
+  background-clip: content-box;
+  cursor: pointer;
+}
+
+.editor-hr-selected { outline: 2px solid var(--accent); }
+
 /* ---------- Inline formats */
 
 .editor-text-bold { font-weight: bold; }

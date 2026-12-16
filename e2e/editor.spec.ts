@@ -82,6 +82,46 @@ test.describe('editor formatting', () => {
     await expect(editor.locator('[style*="color: rgb(224, 102, 102)"]')).toHaveText('Liveblocks');
   });
 
+  test('clear formatting and horizontal lines', async ({ page }) => {
+    await createDocument(page);
+    const editor = editorOf(page);
+
+    await editor.click();
+    await page.keyboard.type('Plain again', { delay: 20 });
+    await page.keyboard.press('Shift+Home');
+    await waitForSelection(page, 'Plain again');
+    await page.keyboard.press('Control+b');
+    await page.getByRole('button', { name: 'Text color' }).click();
+    await page.getByRole('button', { name: '#e06666' }).click();
+    await expect(editor.locator('.editor-text-bold[style*="color"]')).toHaveText('Plain again');
+
+    // Ctrl+\ removes bold and the color
+    await editor.getByText('Plain again').click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Shift+Home');
+    await waitForSelection(page, 'Plain again');
+    await page.keyboard.press('Control+\\');
+    await expect(editor.locator('.editor-text-bold')).toHaveCount(0);
+    await expect(editor.locator('[style*="color"]')).toHaveCount(0);
+    await expect(editor).toContainText('Plain again');
+
+    // The toolbar button also puts the alignment back
+    await page.getByRole('button', { name: 'Center Align' }).click();
+    await expect(editor.locator('p[style*="text-align: center"]')).toHaveText('Plain again');
+    await page.getByRole('button', { name: 'Clear formatting' }).click();
+    await expect(editor.locator('[style*="text-align"]')).toHaveCount(0);
+
+    // A line from the toolbar, and one from typing ---
+    await page.keyboard.press('End');
+    await page.getByRole('button', { name: 'Horizontal line' }).click();
+    await expect(editor.locator('hr')).toHaveCount(1);
+    await editor.getByText('Plain again').click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('--- ', { delay: 20 });
+    await expect(editor.locator('hr')).toHaveCount(2);
+  });
+
   test('javascript: links are rejected', async ({ page }) => {
     await createDocument(page);
 
