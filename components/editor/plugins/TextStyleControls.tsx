@@ -1,7 +1,7 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $getSelectionStyleValueForProperty, $patchStyleText } from '@lexical/selection';
 import { $getSelection, $isRangeSelection } from 'lexical';
-import { Baseline, Highlighter, Minus, Plus } from 'lucide-react';
+import { Baseline, ChevronDown, Highlighter, Minus, Plus } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import Hint from '@/components/Hint';
@@ -18,10 +18,14 @@ const PALETTE = [
   '#f1c232', '#6aa84f', '#45818e', '#3d85c6', '#674ea7',
 ];
 
-type StyleProperty = 'font-size' | 'color' | 'background-color';
+// The fonts of Lexical's own example editor (lexical-playground, MIT license).
+const FONTS = ['Arial', 'Courier New', 'Georgia', 'Times New Roman', 'Trebuchet MS', 'Verdana'];
+
+type StyleProperty = 'font-family' | 'font-size' | 'color' | 'background-color';
 
 export default function TextStyleControls() {
   const [editor] = useLexicalComposerContext();
+  const [font, setFont] = useState('');
   const [fontSize, setFontSize] = useState(String(DEFAULT_FONT_SIZE));
   const [color, setColor] = useState('');
   const [highlight, setHighlight] = useState('');
@@ -33,6 +37,7 @@ export default function TextStyleControls() {
         if (!$isRangeSelection(selection)) return;
 
         // Empty string means the selection has mixed values
+        setFont($getSelectionStyleValueForProperty(selection, 'font-family', ''));
         const size = $getSelectionStyleValueForProperty(selection, 'font-size', `${DEFAULT_FONT_SIZE}px`);
         setFontSize(size === '' ? '' : String(parseInt(size, 10)));
         setColor($getSelectionStyleValueForProperty(selection, 'color', ''));
@@ -60,6 +65,7 @@ export default function TextStyleControls() {
 
   return (
     <>
+      <FontPicker value={font} onChange={(value) => applyStyle('font-family', value)} />
       <div className="flex items-center">
         <Hint label="Decrease font size">
           <button className="toolbar-item" aria-label="Decrease font size" onClick={() => applyFontSize(currentSize - 1)}>
@@ -101,6 +107,41 @@ export default function TextStyleControls() {
         onChange={(value) => applyStyle('background-color', value)}
       />
     </>
+  );
+}
+
+function FontPicker({ value, onChange }: { value: string; onChange: (value: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+
+  const choose = (next: string | null) => {
+    onChange(next);
+    setOpen(false);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button className="toolbar-item spaced items-center gap-1 text-sm" aria-label="Font" title="Font">
+          <span className="w-[6.5rem] truncate text-left" style={{ fontFamily: value || undefined }}>
+            {value || 'Default'}
+          </span>
+          <ChevronDown className="size-3.5 opacity-70" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-48 border-dark-400 bg-dark-200 p-1 text-white">
+        {[null, ...FONTS].map((name) => (
+          <button
+            key={name ?? 'default'}
+            onClick={() => choose(name)}
+            aria-pressed={(name ?? '') === value}
+            className={'block w-full rounded px-3 py-1.5 text-left text-sm hover:bg-dark-400 ' + ((name ?? '') === value ? 'bg-dark-400' : '')}
+            style={{ fontFamily: name ?? undefined }}
+          >
+            {name ?? 'Default'}
+          </button>
+        ))}
+      </PopoverContent>
+    </Popover>
   );
 }
 

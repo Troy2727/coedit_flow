@@ -80,6 +80,11 @@ test.describe('editor formatting', () => {
     await page.getByRole('button', { name: 'Text color' }).click();
     await page.getByRole('button', { name: '#e06666' }).click();
     await expect(editor.locator('[style*="color: rgb(224, 102, 102)"]')).toHaveText('Liveblocks');
+
+    await page.getByRole('button', { name: 'Font', exact: true }).click();
+    await page.getByRole('button', { name: 'Georgia' }).click();
+    await expect(editor.locator('[style*="font-family: Georgia"]')).toHaveText('Liveblocks');
+    await expect(page.getByRole('button', { name: 'Font', exact: true })).toHaveText('Georgia');
   });
 
   test('javascript: links are rejected', async ({ page }) => {
