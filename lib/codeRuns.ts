@@ -72,7 +72,7 @@ export function runSummary({ error, results }: Pick<Run, 'error' | 'results'>): 
   if (error) return 'the code stopped with an error';
   if (results.length === 0) return 'the code ran';
   const passed = results.filter((result) => result.passed).length;
-  return passed === results.length ? `all ${results.length} ${results.length === 1 ? 'test' : 'tests'} passed` : `${passed} of ${results.length} tests passed`;
+  return passed === results.length ? (results.length === 1 ? '1 test passed' : `all ${results.length} tests passed`) : `${passed} of ${results.length} ${results.length === 1 ? 'test' : 'tests'} passed`;
 }
 
 /** For the replay's list of moments. */
