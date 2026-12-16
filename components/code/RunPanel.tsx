@@ -126,6 +126,21 @@ function Summary({ run }: { run: Run }) {
   return <span className={passedAll ? 'text-green-400' : 'text-[#ff9ca2]'}>{runSummary(run)}</span>;
 }
 
+/** Passed, Failed or Not run, in words as well as color. */
+function Verdict({ result }: { result?: TestResult }) {
+  const [label, Icon, look] = !result
+    ? (['Not run', null, 'bg-blue-100/10 text-blue-100/70'] as const)
+    : result.passed
+      ? (['Passed', Check, 'bg-green-400/15 text-green-400'] as const)
+      : (['Failed', X, 'bg-[#ff9ca2]/15 text-[#ff9ca2]'] as const);
+  return (
+    <span className={cn('inline-flex w-[4.75rem] shrink-0 items-center justify-center gap-1 rounded-full py-0.5 font-sans text-[11px] font-semibold', look)}>
+      {Icon && <Icon className="size-3" aria-hidden />}
+      {label}
+    </span>
+  );
+}
+
 function TestList({ title, tests, results }: { title: string; tests: Test[]; results?: TestResult[] }) {
   return (
     <div className="mt-3">
@@ -136,11 +151,7 @@ function TestList({ title, tests, results }: { title: string; tests: Test[]; res
           const result = results?.find((one) => one.call === test.call && one.expected === test.expected);
           return (
             <li key={test.id} className="flex items-start gap-2">
-              {result ? (
-                result.passed ? <Check className="mt-0.5 size-4 shrink-0 text-green-400" aria-label="Passed" /> : <X className="mt-0.5 size-4 shrink-0 text-[#ff9ca2]" aria-label="Failed" />
-              ) : (
-                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-blue-100/40" aria-label="Not run yet" />
-              )}
+              <Verdict result={result} />
               <span className="min-w-0 break-words">
                 <span className="text-white">{test.call}</span>
                 <span className="text-blue-100/70"> should give </span>
