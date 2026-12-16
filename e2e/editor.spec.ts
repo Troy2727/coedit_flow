@@ -199,6 +199,56 @@ test.describe('document tools', () => {
     await expect(outline.getByRole('button', { name: 'Introduction' })).toBeVisible();
   });
 
+  test('find and replace', async ({ page }) => {
+    await createDocument(page);
+    const editor = editorOf(page);
+
+    await editor.click();
+    await page.keyboard.type('The cat sat on the mat.', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Cat food.', { delay: 20 });
+
+    // Ctrl+F opens the box; matches are counted and highlighted
+    await page.keyboard.press('Control+f');
+    const box = page.getByRole('dialog', { name: 'Find and replace' });
+    await box.getByLabel('Find').fill('at');
+    await expect(box.getByText('1 of 4')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => CSS.highlights.get('find-match')?.size)).toBe(4);
+    await box.getByLabel('Find').press('Enter');
+    await expect(box.getByText('2 of 4')).toBeVisible();
+    await box.getByLabel('Find').press('Shift+Enter');
+    await expect(box.getByText('1 of 4')).toBeVisible();
+
+    await box.getByLabel('Find').fill('cat');
+    await expect(box.getByText('1 of 2')).toBeVisible();
+    await box.getByRole('button', { name: 'Match case' }).click();
+    await expect(box.getByText('1 of 1')).toBeVisible();
+
+    // A bad regular expression says so instead of failing
+    await box.getByRole('button', { name: 'Use regular expression' }).click();
+    await box.getByLabel('Find').fill('(');
+    await expect(box.getByText('Invalid pattern')).toBeVisible();
+    await box.getByLabel('Find').fill('[cm]at');
+    await expect(box.getByText('1 of 2')).toBeVisible();
+
+    // Replace one, then all; a regular expression can reuse what it found
+    await box.getByRole('button', { name: 'Show replace' }).click();
+    await box.getByLabel('Replace with').fill('dog');
+    await box.getByRole('button', { name: 'Replace', exact: true }).click();
+    await expect(editor).toContainText('The dog sat on the mat.');
+    await box.getByLabel('Find').fill('(\\w+)at');
+    await box.getByLabel('Replace with').fill('$1og');
+    await box.getByRole('button', { name: 'Replace all' }).click();
+    await expect(editor).toContainText('The dog sog on the mog.');
+    await expect(editor).toContainText('Cog food.');
+    await expect(box.getByText('No results')).toBeVisible();
+
+    // Escape closes it and clears the highlights
+    await box.getByLabel('Find').press('Escape');
+    await expect(box).toBeHidden();
+    await expect.poll(() => page.evaluate(() => CSS.highlights.has('find-match'))).toBe(false);
+  });
+
   test('downloads the document as Markdown', async ({ page }) => {
     await createDocument(page);
 
