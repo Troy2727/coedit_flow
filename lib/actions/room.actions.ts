@@ -10,6 +10,7 @@ import { nanoid } from 'nanoid';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { readTests, type Test } from '../codeRuns';
 import { linkFields, type LinkKind, linkPath, signPass } from '../codeSessions';
 import { liveblocks } from '../liveblocks';
 import { MAX_PREVIEW } from '../preview';
@@ -158,6 +159,24 @@ export const saveSessionNotes = async (roomId: string, notes: string) =>
   attempt('save notes', async () => {
     await roomFor(roomId, 'creator');
     await liveblocks.mutateStorage(roomId, ({ root }) => root.set('notes', String(notes).slice(0, MAX_NOTES)));
+    return true;
+  });
+
+export const getHiddenTests = async (roomId: string) =>
+  attempt('load hidden tests', async () => {
+    await roomFor(roomId, 'creator');
+    const { hiddenTests } = await liveblocks.getStorageDocument(roomId, 'json');
+    try {
+      return readTests(JSON.parse(typeof hiddenTests === 'string' ? hiddenTests : '[]'));
+    } catch {
+      return [];
+    }
+  });
+
+export const saveHiddenTests = async (roomId: string, tests: Test[]) =>
+  attempt('save hidden tests', async () => {
+    await roomFor(roomId, 'creator');
+    await liveblocks.mutateStorage(roomId, ({ root }) => root.set('hiddenTests', JSON.stringify(readTests(tests))));
     return true;
   });
 

@@ -19,6 +19,7 @@ import Hint from '../Hint';
 import { editorTheme } from './editorTheme';
 import { asLanguage, languages } from './languages';
 import { liveCursors } from './liveCursors';
+import { RunButton, RunPanel, useRunner } from './RunPanel';
 import { suggestionMarks } from './suggestionMarks';
 import { SuggestButton, SuggestionList, SuggestionsButton, useSuggestions } from './Suggestions';
 import { useAlerts } from './useAlerts';
@@ -53,7 +54,7 @@ function useLanguage(doc: Y.Doc) {
 }
 
 /** The shared code, with the language menu and everyone who is here above it. */
-export default function CodeEditor({ connection, state, host }: { connection: CodeConnection; state: CodeState; host: Host }) {
+export default function CodeEditor({ roomId, connection, state, host }: { roomId: string; connection: CodeConnection; state: CodeState; host: Host }) {
   const holder = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>();
   const history = useRef<Y.UndoManager>();
@@ -62,6 +63,9 @@ export default function CodeEditor({ connection, state, host }: { connection: Co
   const canEdit = state.role !== 'viewer' && !state.full;
   const suggestions = useSuggestions(connection.doc);
   useAlerts(connection, state, canEdit, holder);
+  const canRun = languages[language].canRun;
+  const runner = useRunner(roomId, connection, state, language === 'typescript');
+  const nameOf = (id: string) => people.find((person) => person.id === id)?.name ?? (id === host.id ? host.name : 'Someone');
 
   useEffect(() => {
     const text = connection.doc.getText('code');
@@ -165,6 +169,7 @@ export default function CodeEditor({ connection, state, host }: { connection: Co
               ))}
             </SelectContent>
           </Select>
+          {canRun && canEdit && <RunButton runner={runner} />}
           {canEdit && <SuggestButton getSelected={() => selected().code} onSuggest={suggestEdit} onDone={() => editor.current?.focus()} />}
           <SuggestionsButton {...list} />
         </div>
@@ -202,6 +207,7 @@ export default function CodeEditor({ connection, state, host }: { connection: Co
           </aside>
         )}
       </div>
+      {canRun && <RunPanel runner={runner} nameOf={nameOf} />}
       <p id="code-keys" className="sr-only">
         Tab indents the code. To leave the editor with the keyboard, press Escape and then Tab.
       </p>

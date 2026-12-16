@@ -438,3 +438,70 @@ test('a full session locks the code and says why', async ({ page }) => {
   await expect(editor(page)).toHaveAttribute('contenteditable', 'false');
   expect(await codeOn(page)).toBe('kept');
 });
+
+/** Puts code into the editor the way a paste does. */
+async function pasteCode(page: Page, code: string, { replacing = false } = {}) {
+  await editor(page).click();
+  if (replacing) await editor(page).press('Control+A');
+  await editor(page).evaluate((box, text) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', text);
+    box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, code);
+}
+
+test('Run shows the output and the tests to everyone, and hidden tests only to the host', async ({ page, browser }) => {
+  await startSession(page);
+  await pasteCode(page, 'function add(a: number, b: number): number {\n  return a + b;\n}\nconsole.log("sum is", add(1, 2));');
+
+  await page.getByRole('button', { name: 'Tests' }).click();
+  const tests = page.getByRole('dialog');
+  await tests.getByLabel('Test 1 call').fill('add(2, 3)');
+  await tests.getByLabel('Test 1 expected').fill('5');
+  await tests.getByRole('button', { name: 'Add test' }).click();
+  await tests.getByLabel('Test 2 call').fill('add(2, 2)');
+  await tests.getByLabel('Test 2 expected').fill('5');
+  await tests.getByRole('button', { name: 'Add test' }).click();
+  await tests.getByLabel('Test 3 call').fill('add(-1, 1)');
+  await tests.getByLabel('Test 3 expected').fill('0');
+  await tests.getByRole('checkbox', { name: 'Hidden' }).nth(2).check();
+  await tests.getByRole('button', { name: 'Save tests' }).click();
+  await expect(tests).toBeHidden();
+
+  const guest = await openAsGuest(browser, await getJoinLink(page));
+  await join(guest, 'Gabriela');
+  await expect(guest.getByRole('region', { name: 'Output' }).getByText('add(2, 3)')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Run' }).click();
+  const output = page.getByRole('region', { name: 'Output' });
+  await expect(output.getByText('sum is 3')).toBeVisible();
+  await expect(output.getByRole('status')).toContainText('1 of 2 tests passed');
+  await expect(output.getByText('Got 4')).toBeVisible();
+  await expect(output.getByText('Hidden tests (only you see these)')).toBeVisible();
+  await expect(output.getByLabel('Passed')).toHaveCount(2); // add(2, 3) and the hidden one
+
+  // The guest sees the same run, without the hidden test
+  const theirs = guest.getByRole('region', { name: 'Output' });
+  await expect(theirs.getByText('sum is 3')).toBeVisible();
+  await expect(theirs.getByRole('status')).toContainText('1 of 2 tests passed');
+  await expect(theirs.getByText(/Hidden tests/)).toHaveCount(0);
+  await expect(theirs.getByText('add(-1, 1)')).toHaveCount(0);
+
+  await endSession(page);
+  await expect(page.getByRole('button', { name: /runs the code: 1 of 2 tests passed/ }).first()).toBeVisible({ timeout: 30_000 });
+});
+
+test('code runs walled off, and an endless loop is stopped', async ({ page }) => {
+  await startSession(page);
+  await pasteCode(page, 'console.log(typeof document, typeof localStorage);\ntry {\n  await fetch("/");\n  console.log("reached the network");\n} catch {\n  console.log("no network");\n}');
+  await page.getByRole('button', { name: 'Run' }).click();
+  const output = page.getByRole('region', { name: 'Output' });
+  await expect(output.getByText('undefined undefined')).toBeVisible();
+  await expect(output.getByText('no network')).toBeVisible();
+
+  await pasteCode(page, 'while (true) {}', { replacing: true });
+  await expect.poll(() => codeOn(page)).toBe('while (true) {}');
+  await page.getByRole('button', { name: 'Run' }).click();
+  await expect(output.getByRole('alert')).toHaveText(/Stopped after 5 seconds/, { timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Run' })).toBeEnabled();
+});

@@ -119,7 +119,7 @@ function LiveSession({ roomId, title, host, guest, joinPath, onLeave, onRenamed,
       </SessionHeader>
 
       {state.ready ? (
-        <CodeEditor connection={connection} state={state} host={host} />
+        <CodeEditor roomId={roomId} connection={connection} state={state} host={host} />
       ) : (
         <div role="status" className="flex items-center justify-center gap-3 bg-dark-200 text-blue-100">
           <Loader2 className="size-5 animate-spin" aria-hidden />

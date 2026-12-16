@@ -10,6 +10,8 @@ declare global {
       images?: LiveMap<string, LiveFile>;
       /** A code session's notes. Only its host may read them (see getSessionNotes). */
       notes?: string;
+      /** A code session's hidden tests, as JSON. Only its host may read them (see getHiddenTests). */
+      hiddenTests?: string;
     };
 
     /** Set by app/api/liveblocks-auth when a user connects. */
