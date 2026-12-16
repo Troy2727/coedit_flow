@@ -34,6 +34,7 @@ import { useEffect, useState } from 'react';
 import Comments from '../Comments';
 import { DeleteModal } from '../DeleteModal';
 import Hint from '../Hint';
+import MakeCopyButton from '../MakeCopyButton';
 import Loader from '../Loader';
 import VersionHistory from '../VersionHistory';
 import { MARKDOWN_TRANSFORMERS } from './markdownTransformers';
@@ -115,6 +116,7 @@ export function Editor({ roomId, currentUserType, isCreator, title, preview }: E
           <div className="flex items-center gap-1">
             <WordCount />
             <ExportMenu title={title} />
+            <MakeCopyButton roomId={roomId} />
             {canEdit && (
               <Hint label="Version history">
                 <button

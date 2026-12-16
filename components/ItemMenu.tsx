@@ -1,7 +1,9 @@
 'use client';
 
-import { Ellipsis, Trash2 } from 'lucide-react';
+import { Copy, Ellipsis, Trash2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { copyDocument } from '@/lib/actions/room.actions';
 import { DeleteDialog } from './DeleteModal';
 import { Dialog } from './ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -10,6 +12,15 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 export default function ItemMenu({ roomId, title, isCode }: { roomId: string; title: string; isCode: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [copying, setCopying] = useState<'no' | 'yes' | 'failed'>('no');
+  const router = useRouter();
+
+  async function copy() {
+    setCopying('yes');
+    const id = await copyDocument(roomId);
+    if (id) router.push(`/documents/${id}`);
+    else setCopying('failed');
+  }
 
   return (
     <>
@@ -21,6 +32,17 @@ export default function ItemMenu({ roomId, title, isCode }: { roomId: string; ti
           <Ellipsis className="size-5" aria-hidden />
         </PopoverTrigger>
         <PopoverContent align="end" className="w-44 rounded-xl border-white/15 bg-dark-350 p-1.5 text-white shadow-2xl">
+          {!isCode && (
+            <button
+              type="button"
+              onClick={copy}
+              disabled={copying === 'yes'}
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left outline-none hover:bg-white/10 focus-visible:bg-white/10 disabled:opacity-60"
+            >
+              <Copy className="size-4" aria-hidden />
+              {copying === 'yes' ? 'Copying…' : copying === 'failed' ? 'Could not copy. Try again' : 'Make a copy'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
