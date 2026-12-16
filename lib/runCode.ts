@@ -81,7 +81,7 @@ async function toJavaScript(code: string, isTypeScript: boolean) {
   return transform(plain, { transforms: ['typescript'], disableESTransforms: true }).code;
 }
 
-function failed(error: string, tests: Test[]): RunResult {
+export function failed(error: string, tests: Test[]): RunResult {
   return { output: [], error, results: tests.map(({ call, expected }) => ({ call, expected, actual: 'Not run', passed: false })) };
 }
 

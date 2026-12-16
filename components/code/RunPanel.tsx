@@ -10,7 +10,10 @@ import { getHiddenTests, saveHiddenTests } from '@/lib/actions/room.actions';
 import type { CodeConnection, CodeState } from '@/lib/codeConnection';
 import { addRun, latestRun, MAX_TEST_LENGTH, MAX_TESTS, readRun, readTests, runsIn, runSummary, type Run, type Test, type TestResult, testsIn } from '@/lib/codeRuns';
 import { runCode } from '@/lib/runCode';
+import { runGo } from '@/lib/runGo';
+import { runPython } from '@/lib/runPython';
 import { cn } from '@/lib/utils';
+import type { Language } from './languages';
 
 /** Follows a shared list: the tests, or the runs. */
 function useShared<T>(doc: Y.Doc, list: (doc: Y.Doc) => Y.Array<unknown>, read: (doc: Y.Doc) => T): T {
@@ -28,7 +31,7 @@ function useShared<T>(doc: Y.Doc, list: (doc: Y.Doc) => Y.Array<unknown>, read: 
 const readShownTests = (doc: Y.Doc) => readTests(testsIn(doc).toArray());
 
 /** Everything Run needs: the tests, the last run everyone sees, and the host's hidden tests. */
-export function useRunner(roomId: string, connection: CodeConnection, { me, role, ready }: CodeState, isTypeScript: boolean) {
+export function useRunner(roomId: string, connection: CodeConnection, { me, role, ready }: CodeState, language: Language) {
   const { doc } = connection;
   const tests = useShared(doc, testsIn, readShownTests);
   const latest = useShared(doc, runsIn, latestRun);
@@ -46,7 +49,9 @@ export function useRunner(roomId: string, connection: CodeConnection, { me, role
   async function run() {
     setIsRunning(true);
     const shown = tests;
-    const result = await runCode(doc.getText('code').toString(), isTypeScript, [...shown, ...hidden]);
+    const code = doc.getText('code').toString();
+    const all = [...shown, ...hidden];
+    const result = await (language === 'python' ? runPython(code, all) : language === 'go' ? runGo(code, all) : runCode(code, language === 'typescript', all));
     const checked = readRun({ ...result, by: me });
     setIsRunning(false);
     if (!checked) return;
