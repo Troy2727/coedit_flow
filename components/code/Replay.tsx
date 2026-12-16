@@ -3,8 +3,10 @@
 import { Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { savePreview } from '@/lib/actions/room.actions';
 import { type GetPass, passRequester, type Watcher } from '@/lib/codeConnection';
 import type { Host } from '@/lib/codeSessions';
+import { previewOfReplay } from '@/lib/preview';
 import { inWords, loadReplay, type Replay as Recording } from '@/lib/replay';
 import Notice from './Notice';
 import ReplayPlayer from './ReplayPlayer';
@@ -35,10 +37,18 @@ export default function Replay({ roomId, title, host, watcher, getPass, replayPa
   });
   const [recording, setRecording] = useState<Recording | 'loading' | 'failed' | 'refused'>('loading');
 
+  const isOwner = replayPath !== undefined;
   const open = useCallback(() => {
     setRecording('loading');
-    load().then(setRecording, () => setRecording('failed'));
-  }, [load]);
+    load().then((replay) => {
+      setRecording(replay);
+      // Sessions that ended before cards showed who typed get their faces here, one at a time, when the owner opens them
+      if (isOwner && replay !== 'refused' && replay.people.length > 0) {
+        const now = previewOfReplay(replay);
+        void savePreview(roomId, now.preview, now.timeline, now.people);
+      }
+    }, () => setRecording('failed'));
+  }, [load, isOwner, roomId]);
   useEffect(open, [open]);
 
   if (recording === 'refused') {
@@ -46,7 +56,6 @@ export default function Replay({ roomId, title, host, watcher, getPass, replayPa
   }
 
   const isReady = typeof recording === 'object';
-  const isOwner = replayPath !== undefined;
   return (
     <main className="grid h-dvh overflow-hidden grid-cols-[minmax(0,1fr)_304px] grid-rows-[auto_minmax(0,1fr)_auto] max-[860px]:grid-cols-1 max-[860px]:grid-rows-[auto_minmax(0,1fr)_auto_auto]">
       <SessionHeader

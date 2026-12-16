@@ -62,7 +62,7 @@ export default function CodePreview({ roomId, ended, watcher, code = '', timelin
 
   // Nothing is saved yet, or people may have typed since: make the picture once the card is on the screen.
   // Sessions that ended before cards showed who typed are not loaded again for it: on a page full of them,
-  // those loads slowed the sync server enough that live sessions could not connect.
+  // those loads slowed the sync server enough that live sessions could not connect. Their replay saves it instead.
   useEffect(() => {
     if (ended && timeline) return;
     let isGone = false;
