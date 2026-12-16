@@ -478,7 +478,7 @@ test('Run shows the output and the tests to everyone, and hidden tests only to t
   await expect(output.getByRole('status')).toContainText('1 of 2 tests passed');
   await expect(output.getByText('Got 4')).toBeVisible();
   await expect(output.getByText('Hidden tests (only you see these)')).toBeVisible();
-  await expect(output.getByLabel('Passed')).toHaveCount(2); // add(2, 3) and the hidden one
+  await expect(output.getByText('Passed', { exact: true })).toHaveCount(2); // add(2, 3) and the hidden one
 
   // The guest sees the same run, without the hidden test
   const theirs = guest.getByRole('region', { name: 'Output' });
