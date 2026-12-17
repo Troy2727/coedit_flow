@@ -19,6 +19,7 @@ export default function CollaborativeRoom({
   users,
   currentUserType,
   generalAccess,
+  aiEnabled = false,
 }: CollaborativeRoomProps) {
   const { user } = useUser();
   const [title, setTitle] = useState(roomMetadata.title);
@@ -54,6 +55,7 @@ export default function CollaborativeRoom({
             isCreator={user?.id === roomMetadata.creatorId}
             title={title}
             preview={roomMetadata.preview}
+            aiEnabled={aiEnabled}
           />
         </div>
       </ClientSideSuspense>

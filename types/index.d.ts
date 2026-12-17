@@ -51,6 +51,8 @@ declare type CollaborativeRoomProps = {
   users: User[];
   currentUserType: UserType;
   generalAccess: GeneralAccess;
+  /** Whether the server can run the AI writing assistant (see lib/ai.ts). */
+  aiEnabled?: boolean;
 };
 
 declare type ShareDocumentDialogProps = {

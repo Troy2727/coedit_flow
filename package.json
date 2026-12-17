@@ -13,6 +13,7 @@
     "postinstall": "patch-package"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@clerk/nextjs": "^6.39.12",
     "@clerk/themes": "^2.1.12",
     "@codemirror/autocomplete": "^6.20.4",
