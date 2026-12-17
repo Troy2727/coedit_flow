@@ -214,7 +214,8 @@ export function buildReplay(changes: SavedChange[], endedAt: number, host: Host)
   }
 
   const times = frames.map((frame) => frame.at);
-  const end = Math.max(endedAt - start, times[times.length - 1] + 1);
+  // Times count from the first change; with none, endedAt has nothing to count from
+  const end = frames.length > 1 ? Math.max(endedAt - start, times[times.length - 1] + 1) : 1;
   times.push(end);
   stops.push(end);
   const shortTimes = [0];
