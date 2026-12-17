@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
+import { strFromU8, unzipSync } from 'fflate';
+
 import { createDocument, editorOf, expect, test, waitForEditor, waitForSelection } from './helpers';
 import { OWNER } from './test-users';
 
@@ -199,6 +201,56 @@ test.describe('document tools', () => {
     await expect(outline.getByRole('button', { name: 'Introduction' })).toBeVisible();
   });
 
+  test('find and replace', async ({ page }) => {
+    await createDocument(page);
+    const editor = editorOf(page);
+
+    await editor.click();
+    await page.keyboard.type('The cat sat on the mat.', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Cat food.', { delay: 20 });
+
+    // Ctrl+F opens the box; matches are counted and highlighted
+    await page.keyboard.press('Control+f');
+    const box = page.getByRole('dialog', { name: 'Find and replace' });
+    await box.getByLabel('Find').fill('at');
+    await expect(box.getByText('1 of 4')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => CSS.highlights.get('find-match')?.size)).toBe(4);
+    await box.getByLabel('Find').press('Enter');
+    await expect(box.getByText('2 of 4')).toBeVisible();
+    await box.getByLabel('Find').press('Shift+Enter');
+    await expect(box.getByText('1 of 4')).toBeVisible();
+
+    await box.getByLabel('Find').fill('cat');
+    await expect(box.getByText('1 of 2')).toBeVisible();
+    await box.getByRole('button', { name: 'Match case' }).click();
+    await expect(box.getByText('1 of 1')).toBeVisible();
+
+    // A bad regular expression says so instead of failing
+    await box.getByRole('button', { name: 'Use regular expression' }).click();
+    await box.getByLabel('Find').fill('(');
+    await expect(box.getByText('Invalid pattern')).toBeVisible();
+    await box.getByLabel('Find').fill('[cm]at');
+    await expect(box.getByText('1 of 2')).toBeVisible();
+
+    // Replace one, then all; a regular expression can reuse what it found
+    await box.getByRole('button', { name: 'Show replace' }).click();
+    await box.getByLabel('Replace with').fill('dog');
+    await box.getByRole('button', { name: 'Replace', exact: true }).click();
+    await expect(editor).toContainText('The dog sat on the mat.');
+    await box.getByLabel('Find').fill('(\\w+)at');
+    await box.getByLabel('Replace with').fill('$1og');
+    await box.getByRole('button', { name: 'Replace all' }).click();
+    await expect(editor).toContainText('The dog sog on the mog.');
+    await expect(editor).toContainText('Cog food.');
+    await expect(box.getByText('No results')).toBeVisible();
+
+    // Escape closes it and clears the highlights
+    await box.getByLabel('Find').press('Escape');
+    await expect(box).toBeHidden();
+    await expect.poll(() => page.evaluate(() => CSS.highlights.has('find-match'))).toBe(false);
+  });
+
   test('downloads the document as Markdown', async ({ page }) => {
     await createDocument(page);
 
@@ -243,6 +295,63 @@ test.describe('document tools', () => {
     await waitForEditor(page);
     await expect(editorOf(page)).toContainText('Copy me exactly');
     await expect(editorOf(page)).not.toContainText('and more');
+  });
+
+  test('downloads the document as Word, with suggestions as tracked changes', async ({ page }) => {
+    await createDocument(page);
+    const editor = editorOf(page);
+
+    await editor.click();
+    await page.keyboard.type('# Notes', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Plain and **bold** text ', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('- first point', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('1. step one', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Read https://liveblocks.io today', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('The quick brown fox', { delay: 20 });
+
+    // Suggest "red" for "brown"
+    await page.keyboard.press('End');
+    for (let i = 0; i < ' fox'.length; i++) await page.keyboard.press('ArrowLeft');
+    for (let i = 0; i < 'brown'.length; i++) await page.keyboard.press('Shift+ArrowLeft');
+    await waitForSelection(page, 'brown');
+    await page.getByRole('button', { name: 'Suggest edit' }).click();
+    await page.getByLabel('Suggested text').fill('red');
+    await page.getByRole('button', { name: 'Suggest', exact: true }).click();
+    await expect(editor.locator('ins')).toHaveText('red');
+
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Table', exact: true }).click();
+    await page.getByRole('button', { name: 'Insert 3 × 3 table' }).click();
+    await page.keyboard.type('cell text', { delay: 20 });
+
+    await page.getByRole('button', { name: 'Download' }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Word document (.docx)' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('Untitled.docx');
+
+    const files = unzipSync(new Uint8Array(await readFile((await download.path())!)));
+    const xml = strFromU8(files['word/document.xml']);
+    const links = strFromU8(files['word/_rels/document.xml.rels']);
+
+    expect(xml).toMatch(/<w:pStyle w:val="Heading1"\/>.*?Notes/);
+    expect(xml).toMatch(/<w:b\/>.*?<w:t xml:space="preserve">bold<\/w:t>/);
+    expect(xml).toMatch(/<w:numPr>.*?first point/); // a bullet
+    expect(xml).toMatch(/<w:numPr>.*?step one/); // a number
+    expect(xml).toContain('<w:hyperlink');
+    expect(links).toContain('Target="https://liveblocks.io"');
+    expect(xml).toMatch(/<w:del [^>]*w:author="Olivia Owner".*?<w:delText[^>]*>brown<\/w:delText>/);
+    expect(xml).toMatch(/<w:ins [^>]*w:author="Olivia Owner".*?red/);
+    expect(xml).toMatch(/<w:tbl>.*cell text.*<\/w:tbl>/);
   });
 
   test('delete dialog opens and Cancel closes it', async ({ page }) => {
