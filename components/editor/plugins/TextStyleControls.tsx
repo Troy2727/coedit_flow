@@ -121,7 +121,7 @@ function FontPicker({ value, onChange }: { value: string; onChange: (value: stri
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button className="toolbar-item spaced items-center gap-1 text-sm" aria-label="Font" title="Font">
+        <button className="toolbar-item spaced items-center gap-1 text-sm text-white" aria-label="Font" title="Font">
           <span className="w-[6.5rem] truncate text-left" style={{ fontFamily: value || undefined }}>
             {value || 'Default'}
           </span>
