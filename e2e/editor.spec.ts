@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { strFromU8, unzipSync } from 'fflate';
 
-import { createDocument, editorOf, expect, test, waitForSelection } from './helpers';
+import { createDocument, editorOf, expect, test, waitForEditor, waitForSelection } from './helpers';
 import { OWNER } from './test-users';
 
 test.use({ user: OWNER });
@@ -269,6 +269,32 @@ test.describe('document tools', () => {
     const markdown = await readFile((await download.path())!, 'utf8');
     expect(markdown).toContain('# Notes');
     expect(markdown).toContain('- remember this');
+  });
+
+  test('makes a copy that you own, with the same text', async ({ page }) => {
+    const original = await createDocument(page);
+
+    await editorOf(page).click();
+    await page.keyboard.type('# Plans', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Copy me exactly', { delay: 20 });
+
+    await page.getByRole('button', { name: 'Make a copy' }).click();
+    await page.waitForURL((url) => /\/documents\/[^/]+$/.test(url.pathname) && !url.pathname.endsWith(original));
+    await waitForEditor(page);
+
+    await expect(page.getByText('Copy of Untitled')).toBeVisible();
+    await expect(editorOf(page).locator('h1')).toHaveText('Plans');
+    await expect(editorOf(page)).toContainText('Copy me exactly');
+
+    // The copy is a separate document: typing in it leaves the original alone
+    await editorOf(page).click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' and more', { delay: 20 });
+    await page.goto(`/documents/${original}`);
+    await waitForEditor(page);
+    await expect(editorOf(page)).toContainText('Copy me exactly');
+    await expect(editorOf(page)).not.toContainText('and more');
   });
 
   test('downloads the document as Word, with suggestions as tracked changes', async ({ page }) => {

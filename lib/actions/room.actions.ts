@@ -63,6 +63,32 @@ export const createDocument = async ({ userId, email }: CreateDocumentParams) =>
     return parseStringify(room);
   });
 
+/**
+ * Makes a copy of a document that the caller can open, owned by the caller and shared with no one,
+ * and returns its id. The text comes along; comments and version history stay with the original.
+ */
+export const copyDocument = async (roomId: string) =>
+  attempt('copy a document', async () => {
+    const user = await currentUser();
+    if (!user) throw new AccessDenied('You must be signed in');
+    const email = user.emailAddresses[0].emailAddress;
+    const original = await liveblocks.getRoom(roomId);
+    const canOpen = email in original.usersAccesses || original.defaultAccesses.length > 0;
+    if (!canOpen || original.metadata.kind === 'code') throw new AccessDenied('You cannot copy this document');
+
+    const text = new Uint8Array(await liveblocks.getYjsDocumentAsBinaryUpdate(roomId));
+    const title = `Copy of ${original.metadata.title || 'Untitled'}`.slice(0, 256);
+    const { preview } = original.metadata;
+    const copy = await liveblocks.createRoom(nanoid(), {
+      metadata: { creatorId: user.id, email, title, ...(preview ? { preview } : {}) },
+      usersAccesses: { [email]: ['room:write'] },
+      defaultAccesses: [],
+    });
+    await liveblocks.sendYjsBinaryUpdate(copy.id, text);
+    revalidatePath('/');
+    return copy.id;
+  });
+
 /** A code session is a room marked `kind: 'code'`. Its join link is on from the start, but only the owner can see it. */
 export const createCodeSession = async () =>
   attempt('create a code session', async () => {
