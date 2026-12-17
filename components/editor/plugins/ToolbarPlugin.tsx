@@ -56,6 +56,7 @@ import Hint from '@/components/Hint';
 import ImageButton from './ImageButton';
 import LinkButton from './LinkButton';
 import SuggestEditButton from './SuggestEditButton';
+import SuggestingModeToggle from './SuggestingMode';
 import { clearFormatting } from './clearFormatting';
 import TableControls from './TableControls';
 import TextStyleControls from './TextStyleControls';
@@ -219,6 +220,8 @@ export default function ToolbarPlugin() {
 
   return (
     <div className="toolbar" role="toolbar" aria-label="Formatting">
+      <SuggestingModeToggle />
+      <Divider />
       <ToolButton label="Undo" title="Undo (Ctrl+Z)" icon={Undo2} disabled={!canUndo} onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)} />
       <ToolButton label="Redo" title="Redo (Ctrl+Y)" icon={Redo2} disabled={!canRedo} onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)} />
       <Divider />

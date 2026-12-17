@@ -100,6 +100,10 @@ export class SuggestionNode extends ElementNode {
     return this.getLatest().__suggestionId;
   }
 
+  getAuthorId() {
+    return this.getLatest().__authorId;
+  }
+
   getAuthorName() {
     return this.getLatest().__authorName;
   }
