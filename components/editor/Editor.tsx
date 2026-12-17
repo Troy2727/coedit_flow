@@ -39,6 +39,7 @@ import Hint from '../Hint';
 import MakeCopyButton from '../MakeCopyButton';
 import Loader from '../Loader';
 import VersionHistory from '../VersionHistory';
+import AiAssistant from './AiAssistant';
 import { MARKDOWN_TRANSFORMERS } from './markdownTransformers';
 import { ImageNode } from './nodes/ImageNode';
 import { SuggestionNode } from './nodes/SuggestionNode';
@@ -75,6 +76,8 @@ interface EditorProps {
   title: string;
   /** What the card on the home page shows now. */
   preview?: string;
+  /** Offer the AI writing assistant (the server has an Anthropic API key). */
+  aiEnabled?: boolean;
 }
 
 /** Lexical reads `editable` from its config only once; this passes on later changes. */
@@ -85,7 +88,7 @@ function EditablePlugin({ editable }: { editable: boolean }) {
 }
 
 /** The shared document: toolbar, Lexical editor synced through Liveblocks, comments and history. */
-export function Editor({ roomId, currentUserType, isCreator, title, preview }: EditorProps) {
+export function Editor({ roomId, currentUserType, isCreator, title, preview, aiEnabled = false }: EditorProps) {
   const isEditor = currentUserType === 'editor';
   const isCommenter = currentUserType === 'commenter';
   const access = useWriteAccess(currentUserType);
@@ -123,6 +126,7 @@ export function Editor({ roomId, currentUserType, isCreator, title, preview }: E
             </p>
           )}
           <div className="flex items-center gap-1">
+            {canEdit && aiEnabled && <AiAssistant roomId={roomId} />}
             <FindReplace canEdit={canEdit} />
             <WordCount />
             <ExportMenu title={title} />

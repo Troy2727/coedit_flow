@@ -48,6 +48,9 @@ export default defineConfig({
         SKIP_ACCESS_NOTIFICATIONS: 'true',
         NEXT_PUBLIC_SYNC_URL: SYNC_URL,
         SYNC_SECRET,
+        // The AI assistant answers with made-up text and never calls Claude (see lib/ai.ts),
+        // so tests need no Anthropic key and cost nothing
+        AI_ASSISTANT_FAKE: 'true',
       },
       reuseExistingServer: !process.env.CI,
       timeout: 600_000,

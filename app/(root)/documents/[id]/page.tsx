@@ -2,6 +2,7 @@ import { currentUser } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import CollaborativeRoom from '@/components/CollaborativeRoom';
 import { getDocument } from '@/lib/actions/room.actions';
+import { aiAssistantEnabled } from '@/lib/ai';
 import { getClerkUsers } from '@/lib/actions/user.actions';
 import { getUserType } from '@/lib/utils';
 
@@ -36,6 +37,7 @@ export default async function DocumentPage({ params }: SearchParamProps) {
         users={people}
         currentUserType={getUserType(myAccess)}
         generalAccess={linkAccess}
+        aiEnabled={aiAssistantEnabled}
       />
     </main>
   );
