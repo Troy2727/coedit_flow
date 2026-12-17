@@ -90,8 +90,12 @@ test('the owner can make someone else the owner and stays on as an editor', asyn
   const previousOwnerRow = guest.page.getByRole('dialog').getByRole('listitem').filter({ hasText: OWNER.email });
   await previousOwnerRow.getByRole('combobox').click();
   await expect(guest.page.getByRole('option', { name: 'Make owner' })).toBeVisible();
+  // One Escape per layer, each after the last one has closed: a second Escape while the
+  // menu is still closing goes to the menu, and the open share window hides the page.
   await guest.page.keyboard.press('Escape');
+  await expect(guest.page.getByRole('option', { name: 'Make owner' })).toBeHidden();
   await guest.page.keyboard.press('Escape');
+  await expect(guest.page.getByRole('dialog')).toBeHidden();
 
   await guest.page.locator('.toolbar-wrapper').getByRole('button').filter({ has: guest.page.getByAltText('delete') }).click();
   await guest.page.getByRole('button', { name: 'Delete', exact: true }).click();
