@@ -12,7 +12,8 @@ export const metadata: Metadata = {
 };
 
 /** Where a join link leads. Guests type a name and are in; people with an account and access skip that. */
-export default async function JoinPage({ params: { id, key } }: { params: { id: string; key: string } }) {
+export default async function JoinPage({ params }: { params: Promise<{ id: string; key: string }> }) {
+  const { id, key } = await params;
   const room = await findSession(id);
   if (!room || !canOpen('join', room, key)) {
     return (

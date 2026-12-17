@@ -9,7 +9,7 @@ type Props = { replay: Replay; index: number; byAuthor: boolean; solo: number | 
 /** The code right after change number `index` (see replayView.ts). */
 export default function ReplayCode({ replay, index, byAuthor, solo, following, dragging, onScrollAway }: Props) {
   const holder = useRef<HTMLDivElement>(null);
-  const view = useRef<ReplayView>();
+  const view = useRef<ReplayView>(undefined);
 
   useEffect(() => {
     view.current = new ReplayView(holder.current!, replay, onScrollAway);

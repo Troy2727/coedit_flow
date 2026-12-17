@@ -31,7 +31,7 @@ export async function findSession(id: string): Promise<RoomData | undefined> {
 }
 
 export async function sessionHost(creatorId: string): Promise<Host> {
-  const account = await clerkClient.users.getUser(creatorId).catch(() => undefined);
+  const account = await (await clerkClient()).users.getUser(creatorId).catch(() => undefined);
   return {
     id: creatorId,
     name: account?.firstName || 'Someone',

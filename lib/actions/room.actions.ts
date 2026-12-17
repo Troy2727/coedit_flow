@@ -261,10 +261,10 @@ async function notifyAccessGranted({ roomId, email, userType, updatedBy }: Share
  */
 async function inviteToSignUp(email: string) {
   try {
-    const { data: accounts } = await clerkClient.users.getUserList({ emailAddress: [email] });
+    const { data: accounts } = await (await clerkClient()).users.getUserList({ emailAddress: [email] });
     if (accounts.length > 0) return;
-    const origin = headers().get('origin');
-    await clerkClient.invitations.createInvitation({
+    const origin = (await headers()).get('origin');
+    await (await clerkClient()).invitations.createInvitation({
       emailAddress: email,
       redirectUrl: origin ? `${origin}/modern-sign-up` : undefined,
     });

@@ -56,8 +56,8 @@ function useLanguage(doc: Y.Doc) {
 /** The shared code, with the language menu and everyone who is here above it. */
 export default function CodeEditor({ roomId, connection, state, host }: { roomId: string; connection: CodeConnection; state: CodeState; host: Host }) {
   const holder = useRef<HTMLDivElement>(null);
-  const editor = useRef<EditorView>();
-  const history = useRef<Y.UndoManager>();
+  const editor = useRef<EditorView>(undefined);
+  const history = useRef<Y.UndoManager>(undefined);
   const [language, setLanguage] = useLanguage(connection.doc);
   const { me, people } = state;
   const canEdit = state.role !== 'viewer' && !state.full;

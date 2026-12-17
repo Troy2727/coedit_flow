@@ -10,7 +10,8 @@ const UNPRINTABLE = new RegExp('[\\p{C}\\s]+', 'gu');
  * Gives out the pass that opens the live connection to a code session, and its replay. Who
  * someone is and what they may do is decided here, from their link or their account.
  */
-export async function POST(request: Request, { params: { id } }: { params: { id: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const body = Object(await request.json().catch(() => null));
   const isGuest = 'joinKey' in body;
   const isWatcher = 'replayKey' in body;
