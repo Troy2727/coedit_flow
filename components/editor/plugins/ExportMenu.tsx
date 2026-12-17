@@ -6,24 +6,41 @@ import { useState } from 'react';
 import Hint from '@/components/Hint';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { MARKDOWN_TRANSFORMERS } from '../markdownTransformers';
+import { $readBlocks, buildWordFile } from './wordExport';
 
 const toFileName = (title: string) => (title.trim() || 'Untitled').replace(/[\\/:*?"<>|]+/g, '-');
+
+function save(file: Blob, name: string) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function ExportMenu({ title }: { title: string }) {
   const [editor] = useLexicalComposerContext();
   const [open, setOpen] = useState(false);
+  const [word, setWord] = useState<'idle' | 'making' | 'failed'>('idle');
 
   const downloadMarkdown = () => {
     const markdown = editor.getEditorState().read(() => $convertToMarkdownString(MARKDOWN_TRANSFORMERS));
-    const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }));
-
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${toFileName(title)}.md`;
-    link.click();
-    URL.revokeObjectURL(url);
-
+    save(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }), `${toFileName(title)}.md`);
     setOpen(false);
+  };
+
+  const downloadWord = async () => {
+    setWord('making');
+    try {
+      const blocks = editor.getEditorState().read(() => $readBlocks(editor));
+      save(await buildWordFile(blocks, title.trim() || 'Untitled'), `${toFileName(title)}.docx`);
+      setWord('idle');
+      setOpen(false);
+    } catch (error) {
+      console.error(error);
+      setWord('failed');
+    }
   };
 
   // Print styles in globals.css hide the app chrome, so "Save as PDF" gets just the document.
@@ -48,6 +65,13 @@ export default function ExportMenu({ title }: { title: string }) {
       <PopoverContent align="end" className="w-56 border-dark-400 bg-dark-200 p-1 text-white">
         <button onClick={printToPdf} className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-dark-400">
           PDF document (.pdf)
+        </button>
+        <button
+          onClick={downloadWord}
+          disabled={word === 'making'}
+          className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-dark-400 disabled:opacity-60"
+        >
+          {word === 'making' ? 'Making the Word file…' : word === 'failed' ? 'Word failed. Try again' : 'Word document (.docx)'}
         </button>
         <button onClick={downloadMarkdown} className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-dark-400">
           Markdown (.md)

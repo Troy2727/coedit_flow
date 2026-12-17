@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
+import { strFromU8, unzipSync } from 'fflate';
+
 import { createDocument, editorOf, expect, test, waitForSelection } from './helpers';
 import { OWNER } from './test-users';
 
@@ -267,6 +269,63 @@ test.describe('document tools', () => {
     const markdown = await readFile((await download.path())!, 'utf8');
     expect(markdown).toContain('# Notes');
     expect(markdown).toContain('- remember this');
+  });
+
+  test('downloads the document as Word, with suggestions as tracked changes', async ({ page }) => {
+    await createDocument(page);
+    const editor = editorOf(page);
+
+    await editor.click();
+    await page.keyboard.type('# Notes', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Plain and **bold** text ', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('- first point', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('1. step one', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Read https://liveblocks.io today', { delay: 20 });
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('The quick brown fox', { delay: 20 });
+
+    // Suggest "red" for "brown"
+    await page.keyboard.press('End');
+    for (let i = 0; i < ' fox'.length; i++) await page.keyboard.press('ArrowLeft');
+    for (let i = 0; i < 'brown'.length; i++) await page.keyboard.press('Shift+ArrowLeft');
+    await waitForSelection(page, 'brown');
+    await page.getByRole('button', { name: 'Suggest edit' }).click();
+    await page.getByLabel('Suggested text').fill('red');
+    await page.getByRole('button', { name: 'Suggest', exact: true }).click();
+    await expect(editor.locator('ins')).toHaveText('red');
+
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Table', exact: true }).click();
+    await page.getByRole('button', { name: 'Insert 3 × 3 table' }).click();
+    await page.keyboard.type('cell text', { delay: 20 });
+
+    await page.getByRole('button', { name: 'Download' }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Word document (.docx)' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('Untitled.docx');
+
+    const files = unzipSync(new Uint8Array(await readFile((await download.path())!)));
+    const xml = strFromU8(files['word/document.xml']);
+    const links = strFromU8(files['word/_rels/document.xml.rels']);
+
+    expect(xml).toMatch(/<w:pStyle w:val="Heading1"\/>.*?Notes/);
+    expect(xml).toMatch(/<w:b\/>.*?<w:t xml:space="preserve">bold<\/w:t>/);
+    expect(xml).toMatch(/<w:numPr>.*?first point/); // a bullet
+    expect(xml).toMatch(/<w:numPr>.*?step one/); // a number
+    expect(xml).toContain('<w:hyperlink');
+    expect(links).toContain('Target="https://liveblocks.io"');
+    expect(xml).toMatch(/<w:del [^>]*w:author="Olivia Owner".*?<w:delText[^>]*>brown<\/w:delText>/);
+    expect(xml).toMatch(/<w:ins [^>]*w:author="Olivia Owner".*?red/);
+    expect(xml).toMatch(/<w:tbl>.*cell text.*<\/w:tbl>/);
   });
 
   test('delete dialog opens and Cancel closes it', async ({ page }) => {
