@@ -23,9 +23,9 @@ export function useSuggestions(doc: Y.Doc) {
   return suggestions;
 }
 
-const toolButton =
+export const toolButton =
   'flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-dark-350 px-3 text-[13px] font-medium text-blue-100 transition-colors hover:bg-dark-500 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 [@media(pointer:coarse)]:h-11';
-const panel = 'rounded-xl border-dark-500 bg-dark-350 p-4 text-white shadow-xl';
+export const panel = 'rounded-xl border-dark-500 bg-dark-350 p-4 text-white shadow-xl';
 
 /** Opens with the selected code in it, ready to change. `onSuggest` returns what is wrong, if anything. */
 export function SuggestButton({ getSelected, onSuggest, onDone }: {

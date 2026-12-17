@@ -25,6 +25,10 @@ type Props = {
   joinPath?: string | null;
   replayPath?: string | null;
   ended?: boolean;
+  /** Whether the server can run the AI assistant. */
+  aiEnabled?: boolean;
+  /** Only for the owner: whether everyone may use AI (see AiAssistant.tsx). */
+  aiForEveryone?: boolean;
   onLeave?: () => void;
 };
 
@@ -73,7 +77,7 @@ function OpenSession({ connection, getPass, ...props }: Props & { connection: Co
           startsPlaying={isOwner && state.ready && !window.matchMedia('(prefers-reduced-motion: reduce)').matches}
         />
       ) : (
-        <LiveSession {...props} title={title} onRenamed={setTitle} isOwner={isOwner} connection={connection} state={state} />
+        <LiveSession {...props} title={title} onRenamed={setTitle} isOwner={isOwner} connection={connection} state={state} getPass={getPass} />
       )}
       <Toaster
         theme="dark"
@@ -90,10 +94,10 @@ function OpenSession({ connection, getPass, ...props }: Props & { connection: Co
   );
 }
 
-type LiveProps = Props & { onRenamed: (title: string) => void; isOwner: boolean; connection: CodeConnection; state: CodeState };
+type LiveProps = Props & { onRenamed: (title: string) => void; isOwner: boolean; connection: CodeConnection; state: CodeState; getPass: GetPass };
 
 /** The shared editor, who is here, and the owner's controls. */
-function LiveSession({ roomId, title, host, guest, joinPath, onLeave, onRenamed, isOwner, connection, state }: LiveProps) {
+function LiveSession({ roomId, title, host, guest, joinPath, onLeave, onRenamed, isOwner, connection, state, getPass, aiEnabled, aiForEveryone }: LiveProps) {
   return (
     <main className="grid h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto]">
       <SessionHeader
@@ -119,7 +123,15 @@ function LiveSession({ roomId, title, host, guest, joinPath, onLeave, onRenamed,
       </SessionHeader>
 
       {state.ready ? (
-        <CodeEditor roomId={roomId} connection={connection} state={state} host={host} />
+        <CodeEditor
+          roomId={roomId}
+          connection={connection}
+          state={state}
+          host={host}
+          getPass={getPass}
+          aiEnabled={aiEnabled}
+          aiForEveryone={aiForEveryone}
+        />
       ) : (
         <div role="status" className="flex items-center justify-center gap-3 bg-dark-200 text-blue-100">
           <Loader2 className="size-5 animate-spin" aria-hidden />

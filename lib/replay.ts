@@ -1,6 +1,7 @@
 import { ChangeSet, Text } from '@codemirror/state';
 import * as Y from 'yjs';
 import { addedAlerts, type Alert, alertsIn } from './codeAlerts';
+import { codeAiLabels } from './codeAiOptions';
 import { addedRuns, runsIn, runText } from './codeRuns';
 import { fromBase64, type GetPass } from './codeConnection';
 import type { Host } from './codeSessions';
@@ -343,6 +344,10 @@ export function clockParts(time: number): [number, number, number] {
 
 /** "Gabe pastes 12 lines" in the replay, or "Gabe pasted 12 lines" as it happens. */
 export function alertText(name: string, alert: Alert, isLive = false): string {
+  if (alert.kind === 'ai') {
+    if (alert.question) return `${name} ${isLive ? 'asked' : 'asks'} AI: "${alert.question}"`;
+    return `${name} ${isLive ? 'used' : 'uses'} AI: ${codeAiLabels[alert.action]}`;
+  }
   if (alert.kind === 'paste') return `${name} ${isLive ? 'pasted' : 'pastes'} ${count(alert.lines, 'line')}`;
   return `${name} ${isLive ? 'left' : 'leaves'} the page for ${inWords(alert.seconds * 1000)}`;
 }

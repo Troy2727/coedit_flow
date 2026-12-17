@@ -1,14 +1,15 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AiAction, AiLanguage } from './aiOptions';
 
-// Server only: the AI writing assistant (improve, summarize, translate a selection).
+// Server only: the AI writing assistant (improve, summarize, translate a selection), and the
+// pieces the coding assistant in code sessions shares with it (see lib/codeAi.ts).
 // The API key never leaves the server; the browser only ever gets the finished text.
 
 /**
  * Test runs only: answer with fixed, made-up text and never call Claude. Set by playwright.config.ts.
  * Ignored on Vercel, so a stray setting there can't turn the real assistant into the fake one.
  */
-const fakeAi = process.env.AI_ASSISTANT_FAKE === 'true' && !process.env.VERCEL;
+export const fakeAi = process.env.AI_ASSISTANT_FAKE === 'true' && !process.env.VERCEL;
 
 /** Without an Anthropic API key, the app doesn't offer the assistant. */
 export const aiAssistantEnabled = Boolean(process.env.ANTHROPIC_API_KEY) || fakeAi;
@@ -21,16 +22,19 @@ const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 10;
 const recent = new Map<string, number[]>();
 
-/** Counts one request for `userId`; false if they have already made too many in the last minute. */
-export function takeAiRequest(userId: string): boolean {
+/**
+ * Counts one request for `key` (a person, or a whole code session); false if it has already
+ * made `limit` in the last minute.
+ */
+export function takeAiRequest(key: string, limit = RATE_LIMIT): boolean {
   const now = Date.now();
-  const times = (recent.get(userId) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
-  if (times.length >= RATE_LIMIT) {
-    recent.set(userId, times);
+  const times = (recent.get(key) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (times.length >= limit) {
+    recent.set(key, times);
     return false;
   }
   times.push(now);
-  recent.set(userId, times);
+  recent.set(key, times);
   // Forget people who have gone quiet, so the map doesn't grow forever
   if (recent.size > 1_000) {
     for (const [id, list] of recent) if (list.every((t) => now - t >= RATE_WINDOW_MS)) recent.delete(id);
@@ -58,22 +62,21 @@ const TASKS: Record<AiAction, (language: AiLanguage) => string> = {
 
 const client = () => new Anthropic({ timeout: 50_000 });
 
-/** Runs one assistant action on `text` and returns the result as plain text. */
-export async function runAiAction(action: AiAction, text: string, language: AiLanguage): Promise<string> {
-  if (fakeAi) return fakeResult(action, text, language);
-
-  // A closing tag inside the passage must not end it early
-  const passage = text.replaceAll('</document_text>', '</ document_text>');
+/**
+ * Sends one task to Claude and returns its answer as plain text. `system` says what the tool is
+ * and how to answer; `content` holds the task and the text to work on, wrapped as data.
+ */
+export async function askClaude(system: string, content: string, effort: 'low' | 'medium' = 'low'): Promise<string> {
   const response = await client().beta.messages.create({
     model,
     max_tokens: 16_000,
-    system: SYSTEM,
-    messages: [{ role: 'user', content: `${TASKS[action](language)}\n\n<document_text>\n${passage}\n</document_text>` }],
+    system,
+    messages: [{ role: 'user', content }],
     // A short rewrite needs little thinking. Only the default model is known to accept these
     // settings; a model chosen with ANTHROPIC_MODEL runs with its own defaults.
     ...(model === DEFAULT_MODEL
       ? {
-          output_config: { effort: 'low' as const },
+          output_config: { effort },
           // If the model declines, the API retries on the model Anthropic recommends.
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default' as const,
@@ -90,6 +93,15 @@ export async function runAiAction(action: AiAction, text: string, language: AiLa
     .trim();
   if (!result) throw new AiUnavailable('The assistant returned nothing. Try again.');
   return result;
+}
+
+/** Runs one assistant action on `text` and returns the result as plain text. */
+export async function runAiAction(action: AiAction, text: string, language: AiLanguage): Promise<string> {
+  if (fakeAi) return fakeResult(action, text, language);
+
+  // A closing tag inside the passage must not end it early
+  const passage = text.replaceAll('</document_text>', '</ document_text>');
+  return askClaude(SYSTEM, `${TASKS[action](language)}\n\n<document_text>\n${passage}\n</document_text>`);
 }
 
 /** Made-up, predictable answers for the end-to-end tests. */

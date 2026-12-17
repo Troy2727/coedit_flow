@@ -17,7 +17,7 @@ const NAME = 'livedocs-guest-name';
 const KEY = 'livedocs-guest-key';
 
 /** The page behind a join link: type a name, and you are in. */
-export default function JoinSession({ roomId, joinKey, title, host }: { roomId: string; joinKey: string; title: string; host: Host }) {
+export default function JoinSession({ roomId, joinKey, title, host, aiEnabled }: { roomId: string; joinKey: string; title: string; host: Host; aiEnabled?: boolean }) {
   const [name, setName] = useState('');
   const [nameMissing, setNameMissing] = useState(false);
   const [guest, setGuest] = useState<Guest>();
@@ -34,7 +34,7 @@ export default function JoinSession({ roomId, joinKey, title, host }: { roomId: 
     setGuest({ joinKey, guestKey, name: shownName });
   }
 
-  if (guest) return <CodeSession roomId={roomId} title={title} host={host} guest={guest} onLeave={() => setGuest(undefined)} />;
+  if (guest) return <CodeSession roomId={roomId} title={title} host={host} guest={guest} aiEnabled={aiEnabled} onLeave={() => setGuest(undefined)} />;
 
   return (
     <main className="grid min-h-dvh content-start min-[860px]:grid-cols-2 min-[860px]:content-stretch">

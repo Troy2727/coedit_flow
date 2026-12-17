@@ -143,6 +143,18 @@ export const endCodeSession = async (roomId: string) =>
     return true;
   });
 
+/**
+ * Lets everyone in a code session use the AI assistant, or only the host. The AI route reads this
+ * from the room, so a guest can't turn it on from their own browser.
+ */
+export const setSessionAi = async (roomId: string, on: boolean) =>
+  attempt('change who can use AI', async () => {
+    const room = await roomFor(roomId, 'creator');
+    if (room.metadata.kind !== 'code') throw new AccessDenied('Only code sessions have this setting');
+    await liveblocks.updateRoom(roomId, { metadata: { ai: on ? 'on' : null } });
+    return true;
+  });
+
 export const getDocument = async ({ roomId, userId }: { roomId: string; userId: string }) =>
   attempt('open a document', async () => {
     if (userId !== (await signedInEmail())) throw new AccessDenied('You do not have access to this document');

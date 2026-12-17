@@ -5,17 +5,21 @@ import { defaultKeymap, indentWithTab } from '@codemirror/commands';
 import { bracketMatching, indentOnInput } from '@codemirror/language';
 import { Compartment, EditorState } from '@codemirror/state';
 import { drawSelection, dropCursor, EditorView, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, placeholder } from '@codemirror/view';
+import { Sparkles } from 'lucide-react';
+import { nanoid } from 'nanoid';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { yCollab, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cursorIndex, type CodeConnection, type CodeState, type Participant } from '@/lib/codeConnection';
+import { cursorIndex, type CodeConnection, type CodeState, type GetPass, type Participant } from '@/lib/codeConnection';
+import { MAX_TEST_LENGTH, MAX_TESTS } from '@/lib/codeRuns';
 import type { Host } from '@/lib/codeSessions';
 import { closeSuggestion, MAX_SUGGESTION, sharePlaces, suggest, suggestionsIn, type OpenSuggestion } from '@/lib/codeSuggestions';
 import { cn } from '@/lib/utils';
 import Avatar from '../Avatar';
 import Hint from '../Hint';
+import AiAssistant, { type AiTarget, useAiForEveryone } from './AiAssistant';
 import { editorTheme } from './editorTheme';
 import { asLanguage, languages } from './languages';
 import { liveCursors } from './liveCursors';
@@ -53,8 +57,21 @@ function useLanguage(doc: Y.Doc) {
   return [asLanguage(saved), (next: string) => void settings.set('language', next)] as const;
 }
 
+const CHANGED = 'The code changed while the assistant was working. Select it again and retry.';
+
+type Props = {
+  roomId: string;
+  connection: CodeConnection;
+  state: CodeState;
+  host: Host;
+  getPass: GetPass;
+  /** Whether the server can run the AI assistant, and (for the host) whether everyone may use it. */
+  aiEnabled?: boolean;
+  aiForEveryone?: boolean;
+};
+
 /** The shared code, with the language menu and everyone who is here above it. */
-export default function CodeEditor({ roomId, connection, state, host }: { roomId: string; connection: CodeConnection; state: CodeState; host: Host }) {
+export default function CodeEditor({ roomId, connection, state, host, getPass, aiEnabled = false, aiForEveryone: savedAi }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>(undefined);
   const history = useRef<Y.UndoManager>(undefined);
@@ -65,6 +82,8 @@ export default function CodeEditor({ roomId, connection, state, host }: { roomId
   useAlerts(connection, state, canEdit, holder);
   const canRun = languages[language].canRun;
   const runner = useRunner(roomId, connection, state, language);
+  const isOwner = state.role === 'owner';
+  const [aiForEveryone, setAiForEveryone] = useAiForEveryone(connection.doc, isOwner, canEdit, savedAi);
   const nameOf = (id: string) => people.find((person) => person.id === id)?.name ?? (id === host.id ? host.name : 'Someone');
 
   useEffect(() => {
@@ -131,6 +150,50 @@ export default function CodeEditor({ roomId, connection, state, host }: { roomId
     history.current?.stopCapturing();
   }
 
+  /** What the AI assistant works on: the selection, or the whole file when nothing is selected. */
+  function aiTarget(): AiTarget {
+    const { from, to, code } = selected();
+    if (code.trim()) return { from, to, code, wholeFile: false };
+    const all = editor.current!.state.doc.toString();
+    return { from: 0, to: all.length, code: all, wholeFile: true };
+  }
+
+  /** Puts the assistant's code in through the editor, so everyone sees it, the replay keeps it, and undo works. */
+  function applyAi({ from, to, code }: AiTarget, after: string, how: 'replace' | 'insert') {
+    const view = editor.current!;
+    if (view.state.sliceDoc(from, to) !== code) return CHANGED;
+    history.current?.stopCapturing(); // so it gets an undo of its own
+    if (how === 'replace') {
+      view.dispatch({ changes: { from, to, insert: after }, selection: { anchor: from, head: from + after.length } });
+    } else {
+      // After the last line of the code, even when the selection ends at the start of the next one
+      const end = to > from && code.endsWith('\n') ? to - 1 : to;
+      const at = view.state.doc.lineAt(end).to;
+      view.dispatch({ changes: { from: at, insert: `\n${after}` }, selection: { anchor: at + 1, head: at + 1 + after.length } });
+    }
+    history.current?.stopCapturing();
+    view.focus();
+  }
+
+  function suggestAi({ from, to, code }: AiTarget, after: string) {
+    if (editor.current!.state.sliceDoc(from, to) !== code) return CHANGED;
+    if (code.length > MAX_SUGGESTION || after.length > MAX_SUGGESTION) return 'That is too much code to suggest. Select a smaller piece.';
+    if (after === code) return 'The assistant left the code as it was.';
+    history.current?.stopCapturing();
+    suggest(connection.doc, { id: me, name: people.find((person) => person.id === me)?.name ?? 'Someone' }, from, to, after);
+    history.current?.stopCapturing();
+  }
+
+  function addAiTests(added: { call: string; expected: string }[]) {
+    const fresh = added
+      .filter(({ call, expected }) => call.length <= MAX_TEST_LENGTH && expected.length <= MAX_TEST_LENGTH)
+      .filter(({ call, expected }) => !runner.tests.some((test) => test.call === call && test.expected === expected))
+      .map((test) => ({ id: nanoid(10), ...test }));
+    return runner.saveTests([...runner.tests, ...fresh].slice(0, MAX_TESTS), runner.hidden);
+  }
+
+  const canUseAi = aiEnabled && canEdit && (isOwner || aiForEveryone);
+
   const list = {
     suggestions,
     me,
@@ -152,7 +215,8 @@ export default function CodeEditor({ roomId, connection, state, host }: { roomId
   return (
     <section aria-label="Editor" className="flex min-h-0 flex-col bg-dark-200">
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:pl-5">
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* On a phone the tools scroll sideways rather than push the page wider */}
+        <div className="-m-1 flex min-w-0 items-center gap-2 overflow-x-auto p-1 [scrollbar-width:none] sm:gap-3">
           <span className="hidden font-code text-[13px] font-medium text-blue-100 sm:block">{languages[language].file}</span>
           <Select value={language} onValueChange={setLanguage} disabled={!canEdit}>
             <SelectTrigger
@@ -171,7 +235,32 @@ export default function CodeEditor({ roomId, connection, state, host }: { roomId
           </Select>
           {canRun && canEdit && <RunButton runner={runner} />}
           {canEdit && <SuggestButton getSelected={() => selected().code} onSuggest={suggestEdit} onDone={() => editor.current?.focus()} />}
+          {canUseAi && (
+            <AiAssistant
+              roomId={roomId}
+              doc={connection.doc}
+              getPass={getPass}
+              me={me}
+              isOwner={isOwner}
+              forEveryone={aiForEveryone}
+              onForEveryone={setAiForEveryone}
+              language={language}
+              latestRun={runner.latest}
+              getTarget={aiTarget}
+              onApply={applyAi}
+              onSuggest={suggestAi}
+              onAddTests={isOwner ? addAiTests : undefined}
+            />
+          )}
           <SuggestionsButton {...list} />
+          {aiEnabled && aiForEveryone && (
+            <Hint label="Everyone here can use the AI assistant. Each use is recorded for the host and the replay.">
+              <p role="note" tabIndex={0} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-blue-400/40 px-3 text-[13px] font-medium text-blue-100 [@media(pointer:coarse)]:h-11">
+                <Sparkles className="size-4 text-blue-400" aria-hidden />
+                AI on<span className="max-[860px]:hidden"> for everyone</span>
+              </p>
+            </Hint>
+          )}
         </div>
 
         <ul aria-label="People here" className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none]">
