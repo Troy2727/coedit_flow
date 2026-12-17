@@ -7,12 +7,13 @@ import { Input } from './ui/input';
 
 /**
  * The document name in the header. Editors click the pencil to rename; Enter or
- * clicking anywhere else saves. Viewers see a "View only" tag instead.
+ * clicking anywhere else saves. Viewers see a "View only" tag instead, commenters "Can comment".
  */
-export default function DocumentTitle({ roomId, initialTitle, canEdit, onRenamed }: {
+export default function DocumentTitle({ roomId, initialTitle, canEdit, readOnlyLabel = 'View only', onRenamed }: {
   roomId: string;
   initialTitle: string;
   canEdit: boolean;
+  readOnlyLabel?: string;
   onRenamed: (title: string) => void;
 }) {
   const [title, setTitle] = useState(initialTitle);
@@ -63,7 +64,7 @@ export default function DocumentTitle({ roomId, initialTitle, canEdit, onRenamed
           <Image src="/assets/icons/edit.svg" alt="edit" width={24} height={24} />
         </button>
       )}
-      {!canEdit && <p className="view-only-tag">View only</p>}
+      {!canEdit && <p className="view-only-tag">{readOnlyLabel}</p>}
       {saving && <p className="text-sm text-gray-400">saving...</p>}
     </div>
   );

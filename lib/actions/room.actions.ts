@@ -219,8 +219,12 @@ export const savePreview = async (roomId: string, preview: string, timeline = ''
     return true;
   });
 
+/** Roles that can be given to someone; owning a document is handed over with transferOwnership instead. */
+const SHARED_ROLES: readonly string[] = ['editor', 'commenter', 'viewer'] satisfies UserType[];
+
 export const updateDocumentAccess = async ({ roomId, email, userType, updatedBy }: ShareDocumentParams) =>
   attempt('share a document', async () => {
+    if (!SHARED_ROLES.includes(userType)) throw new AccessDenied(`Unknown role: ${userType}`);
     const existing = await roomFor(roomId, 'editor');
     if (existing.metadata.email === email) throw new AccessDenied("The owner's access cannot be changed");
 
@@ -285,12 +289,41 @@ export const removeCollaborator = async ({ roomId, email }: { roomId: string; em
 
 export const updateGeneralAccess = async (roomId: string, generalAccess: GeneralAccess) =>
   attempt('change link sharing', async () => {
+    if (generalAccess !== 'restricted' && !SHARED_ROLES.includes(generalAccess)) {
+      throw new AccessDenied(`Unknown link access: ${generalAccess}`);
+    }
     await roomFor(roomId, 'editor');
     const room = await liveblocks.updateRoom(roomId, {
       defaultAccesses: generalAccess === 'restricted' ? [] : getAccessType(generalAccess),
     });
     revalidatePath(`/documents/${roomId}`);
     return parseStringify(room);
+  });
+
+/**
+ * Makes someone who already has access the owner. The previous owner stays on as an editor.
+ * Owner and access change in one update, so there is never a moment when nobody owns the
+ * document or the new owner cannot open it.
+ */
+export const transferOwnership = async ({ roomId, email }: { roomId: string; email: string }) =>
+  attempt('transfer ownership', async () => {
+    const room = await roomFor(roomId, 'creator');
+    if (room.metadata.kind === 'code') throw new AccessDenied('Code sessions cannot change owner');
+    if (email === room.metadata.email) throw new AccessDenied('You already own this document');
+    if (!(email in room.usersAccesses)) throw new AccessDenied('Only someone with access can become the owner');
+
+    // Ownership is kept by account id as well as email, so the new owner needs an account
+    const { data: accounts } = await (await clerkClient()).users.getUserList({ emailAddress: [email] });
+    const account = accounts.find((u) => u.emailAddresses.some((e) => e.emailAddress === email));
+    if (!account) throw new AccessDenied('They need to sign up before they can own the document');
+
+    const updated = await liveblocks.updateRoom(roomId, {
+      metadata: { creatorId: account.id, email },
+      usersAccesses: { [email]: getAccessType('creator'), [room.metadata.email as string]: getAccessType('editor') },
+    });
+    revalidatePath('/');
+    revalidatePath(`/documents/${roomId}`);
+    return parseStringify(updated);
   });
 
 export const getDocumentVersions = async (roomId: string) =>
