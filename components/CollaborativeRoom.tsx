@@ -30,7 +30,13 @@ export default function CollaborativeRoom({
       <ClientSideSuspense fallback={<Loader />}>
         <div className="collaborative-room">
           <Header>
-            <DocumentTitle roomId={roomId} initialTitle={roomMetadata.title} canEdit={canEdit} onRenamed={setTitle} />
+            <DocumentTitle
+              roomId={roomId}
+              initialTitle={roomMetadata.title}
+              canEdit={canEdit}
+              readOnlyLabel={currentUserType === 'commenter' ? 'Can comment' : 'View only'}
+              onRenamed={setTitle}
+            />
             <div className="flex w-full flex-1 justify-end gap-2 sm:gap-3">
               <ActiveCollaborators />
               <ShareModal

@@ -87,7 +87,11 @@ function EditablePlugin({ editable }: { editable: boolean }) {
 /** The shared document: toolbar, Lexical editor synced through Liveblocks, comments and history. */
 export function Editor({ roomId, currentUserType, isCreator, title, preview }: EditorProps) {
   const isEditor = currentUserType === 'editor';
-  const canEdit = useWriteAccess(isEditor) && isEditor;
+  const isCommenter = currentUserType === 'commenter';
+  const access = useWriteAccess(currentUserType);
+  const canEdit = access.canWrite && isEditor;
+  // Viewers can read comments but not add any; Liveblocks would refuse them anyway
+  const canComment = access.canComment && (isEditor || isCommenter);
   const ready = useIsEditorReady();
   const { threads = [] } = useThreads();
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -109,12 +113,13 @@ export function Editor({ roomId, currentUserType, isCreator, title, preview }: E
       <EditablePlugin editable={canEdit} />
       <div className="editor-container size-full">
         <div className="toolbar-wrapper flex min-w-full justify-between">
-          {/* Viewers get no toolbar: its buttons would only change their local copy. */}
+          {/* Viewers and commenters get no toolbar: its buttons would only change their local copy. */}
           {canEdit ? (
             <ToolbarPlugin />
           ) : (
             <p role="status" className="self-center px-2 text-sm text-blue-100">
               {isEditor && 'Turning on your edit access. You can type in a moment.'}
+              {isCommenter && !access.canComment && 'Turning on your comment access. You can comment in a moment.'}
             </p>
           )}
           <div className="flex items-center gap-1">
@@ -172,7 +177,7 @@ export function Editor({ roomId, currentUserType, isCreator, title, preview }: E
           <LiveblocksPlugin>
             <FloatingComposer className="w-[350px]" />
             <FloatingThreads threads={threads} />
-            <Comments canResolveSuggestions={canEdit} />
+            <Comments canResolveSuggestions={canEdit} canComment={canComment} canResolveAny={canEdit} />
             {canEdit && <VersionHistory roomId={roomId} open={historyOpen} onOpenChange={setHistoryOpen} />}
           </LiveblocksPlugin>
         </div>
