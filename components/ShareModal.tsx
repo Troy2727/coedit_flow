@@ -16,6 +16,7 @@ import UserTypeSelector from './UserTypeSelector';
 export default function ShareModal({ roomId, collaborators, creatorId, currentUserType, generalAccess }: ShareDocumentDialogProps) {
   const me = useSelf();
   const canShare = currentUserType === 'editor';
+  const isOwner = me.info.id === creatorId;
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<UserType>('viewer');
   const [sending, setSending] = useState(false);
@@ -44,7 +45,7 @@ export default function ShareModal({ roomId, collaborators, creatorId, currentUs
       <DialogContent className="shad-dialog">
         <DialogHeader>
           <DialogTitle>Share this document</DialogTitle>
-          <DialogDescription>Invite people by email as viewers or editors, or turn on link sharing.</DialogDescription>
+          <DialogDescription>Invite people by email to view, comment or edit, or turn on link sharing.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={invite}>
@@ -78,6 +79,7 @@ export default function ShareModal({ roomId, collaborators, creatorId, currentUs
               email={person.email}
               collaborator={person}
               user={me.info}
+              isOwner={isOwner}
             />
           ))}
         </ul>

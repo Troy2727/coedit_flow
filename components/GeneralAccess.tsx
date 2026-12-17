@@ -10,6 +10,7 @@ import { Button } from './ui/button';
 const DESCRIPTIONS: Record<GeneralAccess, string> = {
   restricted: 'Only people with access can open with the link',
   viewer: 'Anyone signed in with the link can view',
+  commenter: 'Anyone signed in with the link can comment',
   editor: 'Anyone signed in with the link can edit',
 };
 
@@ -50,6 +51,7 @@ const GeneralAccessSection = ({ roomId, initialAccess, canChange }: { roomId: st
             <SelectContent className="border-none bg-dark-200">
               <SelectItem value="restricted" className="shad-select-item">Restricted</SelectItem>
               <SelectItem value="viewer" className="shad-select-item">Anyone with the link can view</SelectItem>
+              <SelectItem value="commenter" className="shad-select-item">Anyone with the link can comment</SelectItem>
               <SelectItem value="editor" className="shad-select-item">Anyone with the link can edit</SelectItem>
             </SelectContent>
           </Select>
