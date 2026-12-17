@@ -63,7 +63,7 @@ export default function Replay({ roomId, title, host, watcher, getPass, replayPa
         title={title}
         canRename={isOwner}
         hasHome={hasHome}
-        note={isReady ? `${inWords(recording.times[recording.times.length - 1]).replace(/s$/, '')} replay` : 'Replay'}
+        note={isReady && recording.people.length > 0 ? `${inWords(recording.times[recording.times.length - 1]).replace(/s$/, '')} replay` : 'Replay'}
       >
         {isOwner && (
           <>

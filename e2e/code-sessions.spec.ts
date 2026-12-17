@@ -338,6 +338,14 @@ test('anyone with the replay link can watch, until the owner turns it off', asyn
   await expect(visitor.getByRole('heading', { name: "This link doesn't work any more" })).toBeVisible();
 });
 
+test('a session that ends with nothing typed says so, without a length', async ({ page }) => {
+  await startSession(page);
+  await endSession(page);
+  await expect(page.getByText('Nothing was typed in this session.')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Replay', { exact: true })).toBeVisible();
+  await expect(page.getByText(/\d+ (second|minute|hour) replay/)).toHaveCount(0);
+});
+
 test('on a phone, a replay follows a long line and ends at the start of the code', async ({ page }) => {
   await startSession(page);
   await editor(page).pressSequentially('// one line of code that is a lot longer than the screen of a phone, so the end of it is out of view');
