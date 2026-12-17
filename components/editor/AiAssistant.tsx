@@ -230,7 +230,8 @@ export default function AiAssistant({ roomId }: { roomId: string }) {
                 className="rounded-md bg-emerald-500/10 px-2 py-1.5 text-sm text-emerald-50 outline-none ring-1 ring-inset ring-emerald-400/25 focus:ring-emerald-400"
               >
                 {AI_LANGUAGES.map((name) => (
-                  <option key={name} value={name}>
+                  // The opened list takes these, not the select's own: without them it is white on white
+                  <option key={name} value={name} className="bg-dark-200 text-white">
                     {name}
                   </option>
                 ))}
