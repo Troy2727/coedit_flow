@@ -10,7 +10,7 @@ import { OWNER } from './test-users';
 
 test.use({ user: OWNER });
 
-const editor = (page: Page) => page.getByRole('textbox', { name: 'Code', exact: true });
+const editor = (page: Page) => page.getByRole('textbox', { name: /^Code( at this moment)?$/ });
 
 /** The code on screen, without the names on other people's cursors and without suggested code. */
 const codeOn = (page: Page) =>

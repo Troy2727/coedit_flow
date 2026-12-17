@@ -155,7 +155,7 @@ test('capture a code session and its replay', async ({ page, browser }) => {
   await page.keyboard.press('Escape');
 
   // Two people without an account
-  const codeOf = (person: Page) => person.getByRole('textbox', { name: 'Code', exact: true });
+  const codeOf = (person: Page) => person.getByRole('textbox', { name: 'Code' });
   const joinAs = async (name: string) => {
     const guest = await (await browser.newContext()).newPage();
     await setupClerkTestingToken({ page: guest });
