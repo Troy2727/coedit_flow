@@ -7,7 +7,8 @@ import { getClerkUsers } from '@/lib/actions/user.actions';
 const canWrite = (access: string[] | null | undefined) => Boolean(access?.includes('room:write'));
 
 /** Loads a document and everyone who has access, then hands off to the live room. */
-export default async function DocumentPage({ params: { id } }: SearchParamProps) {
+export default async function DocumentPage({ params }: SearchParamProps) {
+  const { id } = await params;
   const user = await currentUser();
   if (!user) redirect('/modern-sign-in');
   const email = user.emailAddresses[0].emailAddress;

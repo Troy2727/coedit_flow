@@ -56,7 +56,8 @@ async function findFaces(rooms: RoomSummary[], email: string): Promise<Map<strin
 }
 
 /** Home: the user's documents and code sessions, most recently opened first, with search and a filter. */
-export default async function Home({ searchParams }: SearchParamProps) {
+export default async function Home(props: SearchParamProps) {
+  const searchParams = await props.searchParams;
   const user = await currentUser();
   if (!user) redirect('/modern-sign-in');
   const email = user.emailAddresses[0].emailAddress;

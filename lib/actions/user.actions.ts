@@ -10,7 +10,7 @@ const fullName = (u: { firstName: string | null; lastName: string | null }) => `
 export async function getClerkUsers({ userIds }: { userIds: string[] }) {
   try {
     if (!(await currentUser())) throw new Error('You must be signed in');
-    const { data } = await clerkClient.users.getUserList({ emailAddress: userIds, limit: userIds.length });
+    const { data } = await (await clerkClient()).users.getUserList({ emailAddress: userIds, limit: userIds.length });
     const byEmail = new Map(
       data.map((u) => {
         const email = u.emailAddresses[0].emailAddress;
@@ -39,7 +39,7 @@ export async function getDocumentUsers({ roomId, currentUser: me, text }: { room
     if (!text || others.length === 0) return parseStringify(others);
 
     const query = text.toLowerCase();
-    const { data } = await clerkClient.users.getUserList({ emailAddress: others, limit: others.length });
+    const { data } = await (await clerkClient()).users.getUserList({ emailAddress: others, limit: others.length });
     const names = new Map(data.map((u) => [u.emailAddresses[0].emailAddress, fullName(u).toLowerCase()]));
     return parseStringify(
       others.filter((email) => email.toLowerCase().includes(query) || names.get(email)?.includes(query)),
@@ -55,7 +55,7 @@ export async function updateCursorColor(color: string) {
     const user = await currentUser();
     if (!user) throw new Error('You must be signed in');
     if (!brightColors.includes(color)) throw new Error('Unsupported cursor color');
-    await clerkClient.users.updateUserMetadata(user.id, { publicMetadata: { cursorColor: color } });
+    await (await clerkClient()).users.updateUserMetadata(user.id, { publicMetadata: { cursorColor: color } });
     return color;
   } catch (error) {
     console.log(`Could not save cursor color: ${error}`);

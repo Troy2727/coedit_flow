@@ -10,7 +10,8 @@ export const metadata: Metadata = {
 };
 
 /** Where a replay link leads. Anyone can watch, without an account, until the host turns the link off. */
-export default async function ReplayPage({ params: { id, key } }: { params: { id: string; key: string } }) {
+export default async function ReplayPage({ params }: { params: Promise<{ id: string; key: string }> }) {
+  const { id, key } = await params;
   const room = await findSession(id);
   if (!room || !canOpen('replay', room, key)) {
     return (

@@ -11,7 +11,7 @@ import Avatar from '../Avatar';
  * Guests who can type tell the host when they paste code or leave the page for a while.
  * The host sees each one come in. The host's own pastes and time away aren't told.
  */
-export function useAlerts(connection: CodeConnection, { me, role, people, ready }: CodeState, canType: boolean, editor: RefObject<HTMLElement>) {
+export function useAlerts(connection: CodeConnection, { me, role, people, ready }: CodeState, canType: boolean, editor: RefObject<HTMLElement | null>) {
   const everyone = useRef(people);
   everyone.current = people;
 

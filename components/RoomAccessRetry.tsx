@@ -15,7 +15,7 @@ const GIVE_UP_AFTER_MS = 120_000;
 export default function RoomAccessRetry() {
   const room = useRoom();
   const firstDeniedAt = useRef<number | null>(null);
-  const retryTimer = useRef<ReturnType<typeof setTimeout>>();
+  const retryTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useErrorListener((error) => {
     const { context } = error;

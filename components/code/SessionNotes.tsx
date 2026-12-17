@@ -13,7 +13,7 @@ type Status = 'loading' | 'saved' | 'saving' | 'failed';
 export default function SessionNotes({ roomId }: { roomId: string }) {
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState<Status>('loading');
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef('');
   const isWaiting = useRef(false); // typed, but not sent yet
 

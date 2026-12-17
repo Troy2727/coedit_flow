@@ -5,7 +5,8 @@ import { getDocument } from '@/lib/actions/room.actions';
 import { codeSessionsEnabled, linkPath, sessionHost } from '@/lib/codeSessions';
 
 /** A code session, for its owner and anyone signed in who was given access. Guests come in through /join. */
-export default async function CodePage({ params: { id } }: SearchParamProps) {
+export default async function CodePage({ params }: SearchParamProps) {
+  const { id } = await params;
   const user = await currentUser();
   if (!user) redirect('/modern-sign-in');
   const email = user.emailAddresses[0].emailAddress;

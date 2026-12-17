@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import {
+  ClientSideSuspense,
   useInboxNotifications,
   useMarkAllInboxNotificationsAsRead,
   useUnreadInboxNotificationsCount,
@@ -13,6 +14,15 @@ import { Segmented } from '@/components/ui/segmented';
 
 /** Bell icon with a dot for unread notifications; opens the Unread / All list. */
 export default function Notifications() {
+  // Liveblocks loads notifications in the browser only; keep the bell's space until then.
+  return (
+    <ClientSideSuspense fallback={<div className="size-10" />}>
+      <NotificationsBell />
+    </ClientSideSuspense>
+  );
+}
+
+function NotificationsBell() {
   const { inboxNotifications } = useInboxNotifications();
   const { count } = useUnreadInboxNotificationsCount();
   const markAllAsRead = useMarkAllInboxNotificationsAsRead();

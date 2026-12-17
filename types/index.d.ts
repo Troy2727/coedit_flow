@@ -38,8 +38,8 @@ declare type User = {
 };
 
 declare type SearchParamProps = {
-  params: Record<string, string>;
-  searchParams: Record<string, string | string[] | undefined>;
+  params: Promise<Record<string, string>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 declare type CreateDocumentParams = { userId: string; email: string };
