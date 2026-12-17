@@ -4,8 +4,7 @@ import CollaborativeRoom from '@/components/CollaborativeRoom';
 import { getDocument } from '@/lib/actions/room.actions';
 import { aiAssistantEnabled } from '@/lib/ai';
 import { getClerkUsers } from '@/lib/actions/user.actions';
-
-const canWrite = (access: string[] | null | undefined) => Boolean(access?.includes('room:write'));
+import { getUserType } from '@/lib/utils';
 
 /** Loads a document and everyone who has access, then hands off to the live room. */
 export default async function DocumentPage({ params }: SearchParamProps) {
@@ -23,13 +22,12 @@ export default async function DocumentPage({ params }: SearchParamProps) {
   const people: User[] = emails.map((address, i) => ({
     // People invited before they signed up have no account yet; show them by email.
     ...(accounts[i] ?? { id: address, name: 'Pending invite', email: address, avatar: '/assets/icons/user.svg', color: '' }),
-    userType: canWrite(room.usersAccesses[address]) ? 'editor' : 'viewer',
+    userType: getUserType(room.usersAccesses[address]),
   }));
 
   // Direct access wins; otherwise the user is here through link sharing.
   const myAccess = room.usersAccesses[email] ?? room.defaultAccesses;
-  const linkAccess: GeneralAccess =
-    room.defaultAccesses.length === 0 ? 'restricted' : canWrite(room.defaultAccesses) ? 'editor' : 'viewer';
+  const linkAccess: GeneralAccess = room.defaultAccesses.length === 0 ? 'restricted' : getUserType(room.defaultAccesses);
 
   return (
     <main className="flex w-full flex-col items-center">
@@ -37,7 +35,7 @@ export default async function DocumentPage({ params }: SearchParamProps) {
         roomId={id}
         roomMetadata={room.metadata}
         users={people}
-        currentUserType={canWrite(myAccess) ? 'editor' : 'viewer'}
+        currentUserType={getUserType(myAccess)}
         generalAccess={linkAccess}
         aiEnabled={aiAssistantEnabled}
       />

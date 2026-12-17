@@ -1,16 +1,22 @@
 /* eslint-disable no-unused-vars */
 // App-wide types, available without imports.
 
-/** Liveblocks permission sets: editors write; viewers read and show their cursor. */
-declare type AccessType = ['room:write'] | ['room:read', 'room:presence:write'];
+/**
+ * Liveblocks permission sets: editors write; commenters read, show their cursor and comment;
+ * viewers read and show their cursor.
+ */
+declare type AccessType =
+  | ['room:write']
+  | ['room:read', 'room:presence:write', 'comments:write']
+  | ['room:read', 'room:presence:write'];
 declare type RoomAccesses = Record<string, AccessType>;
 
-declare type UserType = 'creator' | 'editor' | 'viewer';
-/** Link sharing: nobody, or anyone signed in with the link as viewer/editor. */
-declare type GeneralAccess = 'restricted' | 'viewer' | 'editor';
+declare type UserType = 'creator' | 'editor' | 'commenter' | 'viewer';
+/** Link sharing: nobody, or anyone signed in with the link as viewer/commenter/editor. */
+declare type GeneralAccess = 'restricted' | 'viewer' | 'commenter' | 'editor';
 
 /**
- * Stored on each Liveblocks room. `email` is the owner's. Code sessions have `kind: 'code'`, a
+ * Stored on each Liveblocks room. `creatorId` and `email` are the owner's (see transferOwnership). Code sessions have `kind: 'code'`, a
  * `link` or `replay` id while that link is on (see lib/codeSessions.ts), `ai: 'on'` while the host lets
  * everyone use the AI assistant (see lib/codeAi.ts), and `ended` once they are over.
  * `preview` and `timeline` are for the cards on the home page (see lib/preview.ts).
@@ -65,11 +71,21 @@ declare type ShareDocumentDialogProps = {
   generalAccess: GeneralAccess;
 };
 
-declare type CollaboratorProps = { roomId: string; email: string; creatorId: string; collaborator: User; user: User };
+declare type CollaboratorProps = {
+  roomId: string;
+  email: string;
+  creatorId: string;
+  collaborator: User;
+  user: User;
+  /** Whether the signed-in user owns the document, and so may hand it over. */
+  isOwner: boolean;
+};
 declare type UserTypeSelectorParams = {
   userType: string;
   setUserType: React.Dispatch<React.SetStateAction<UserType>>;
   onClickHandler?: (value: string) => void;
+  /** Adds "Make owner" to the menu; called instead of changing the role. */
+  onMakeOwner?: () => void;
 };
 declare type HeaderProps = { children: React.ReactNode; className?: string };
 declare type AddDocumentBtnProps = { userId: string; email: string };

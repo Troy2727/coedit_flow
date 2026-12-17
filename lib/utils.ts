@@ -12,9 +12,21 @@ export function cn(...classes: ClassValue[]) {
  */
 export const parseStringify = <T = any>(value: unknown): T => JSON.parse(JSON.stringify(value));
 
-/** Liveblocks room permissions for each role. Viewers can read and show their cursor. */
+/**
+ * Liveblocks room permissions for each role. Commenters can read, show their cursor and comment;
+ * viewers can read and show their cursor. Liveblocks enforces these, not only the UI.
+ */
 export function getAccessType(role: UserType | GeneralAccess): AccessType {
-  return role === 'creator' || role === 'editor' ? ['room:write'] : ['room:read', 'room:presence:write'];
+  if (role === 'creator' || role === 'editor') return ['room:write'];
+  if (role === 'commenter') return ['room:read', 'room:presence:write', 'comments:write'];
+  return ['room:read', 'room:presence:write'];
+}
+
+/** The role a set of Liveblocks room permissions gives; the reverse of getAccessType. */
+export function getUserType(access: readonly string[] | null | undefined): 'editor' | 'commenter' | 'viewer' {
+  if (access?.includes('room:write')) return 'editor';
+  if (access?.includes('comments:write')) return 'commenter';
+  return 'viewer';
 }
 
 const UNITS: [unit: Intl.RelativeTimeFormatUnit, seconds: number][] = [
