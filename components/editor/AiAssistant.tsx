@@ -16,8 +16,8 @@ import {
   type Point,
   type RangeSelection,
 } from 'lexical';
-import { Loader2, Sparkles } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { AlignLeft, Languages, Loader2, Sparkles, WandSparkles } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
 
 import Hint from '@/components/Hint';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -96,6 +96,7 @@ function insertBelow(editor: LexicalEditor, snapshot: Snapshot, text: string): b
 export default function AiAssistant({ roomId }: { roomId: string }) {
   const [editor] = useLexicalComposerContext();
   const [open, setOpen] = useState(false);
+  const gradientId = useId();
   const [state, setState] = useState<State>({ step: 'menu' });
   const [language, setLanguage] = useState<AiLanguage>('Spanish');
   const snapshot = useRef<Snapshot | null>(null);
@@ -156,7 +157,15 @@ export default function AiAssistant({ roomId }: { roomId: string }) {
 
   const text = selectedText();
   const tooLong = text.length > MAX_AI_INPUT;
-  const actionButton = 'rounded-md bg-dark-400 px-3 py-1.5 text-left text-sm hover:bg-dark-300 disabled:opacity-50';
+  const actionButton =
+    'flex items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm ring-1 ring-inset transition-colors disabled:opacity-50';
+  // Each action has its own tint; Replace and the toolbar button share the violet-to-indigo AI gradient
+  const tint = {
+    improve: 'bg-violet-500/10 text-violet-100 ring-violet-400/25 hover:bg-violet-500/20',
+    summarize: 'bg-cyan-500/10 text-cyan-100 ring-cyan-400/25 hover:bg-cyan-500/20',
+    translate: 'bg-emerald-500/10 text-emerald-100 ring-emerald-400/25 hover:bg-emerald-500/20',
+  };
+  const quietButton = 'rounded-md px-3 py-1.5 text-sm text-violet-100 hover:bg-violet-500/15';
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -164,17 +173,27 @@ export default function AiAssistant({ roomId }: { roomId: string }) {
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-blue-100 hover:bg-dark-300"
+            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm transition-[filter] hover:brightness-125"
             aria-label="AI writing assistant"
           >
-            <Sparkles className="size-5" />
-            <span className="hidden min-[1360px]:inline">AI</span>
+            {/* The sparkles and the label share the violet-pink-cyan AI gradient */}
+            <svg width="0" height="0" className="absolute" aria-hidden>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#a78bfa" />
+                <stop offset="50%" stopColor="#f0abfc" />
+                <stop offset="100%" stopColor="#67e8f9" />
+              </linearGradient>
+            </svg>
+            <Sparkles className="size-5" stroke={`url(#${gradientId})`} />
+            <span className="hidden bg-gradient-to-br from-violet-400 via-fuchsia-300 to-cyan-300 bg-clip-text font-medium text-transparent min-[1360px]:inline">
+              AI
+            </span>
           </button>
         </PopoverTrigger>
       </Hint>
       <PopoverContent
         align="end"
-        className="w-96 border-dark-400 bg-dark-200 p-3 text-white"
+        className="w-96 border-violet-400/30 bg-dark-200 bg-[radial-gradient(30rem_14rem_at_100%_0%,rgb(139_92_246/0.16),transparent_70%),radial-gradient(24rem_12rem_at_0%_100%,rgb(34_211_238/0.08),transparent_70%)] p-3 text-white shadow-[0_8px_30px_rgb(124_58_237/0.18)]"
         // Keep the document's selection visible instead of focusing the first button
         onOpenAutoFocus={(e) => e.preventDefault()}
         aria-label="AI writing assistant"
@@ -187,25 +206,28 @@ export default function AiAssistant({ roomId }: { roomId: string }) {
           </p>
         ) : state.step === 'menu' ? (
           <div className="flex flex-col gap-2">
-            <button type="button" className={actionButton} onClick={() => run('improve', 'Improving writing…')}>
+            <button type="button" className={`${actionButton} ${tint.improve}`} onClick={() => run('improve', 'Improving writing…')}>
+              <WandSparkles className="size-4 text-violet-300" />
               Improve writing
             </button>
-            <button type="button" className={actionButton} onClick={() => run('summarize', 'Summarizing…')}>
+            <button type="button" className={`${actionButton} ${tint.summarize}`} onClick={() => run('summarize', 'Summarizing…')}>
+              <AlignLeft className="size-4 text-cyan-300" />
               Summarize
             </button>
             <div className="flex gap-2">
               <button
                 type="button"
-                className={`${actionButton} flex-1`}
+                className={`${actionButton} ${tint.translate} flex-1`}
                 onClick={() => run('translate', `Translating into ${language}…`)}
               >
+                <Languages className="size-4 text-emerald-300" />
                 Translate
               </button>
               <select
                 aria-label="Language"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as AiLanguage)}
-                className="rounded-md bg-dark-400 px-2 py-1.5 text-sm outline-none focus:ring-1 focus:ring-blue-500"
+                className="rounded-md bg-emerald-500/10 px-2 py-1.5 text-sm text-emerald-50 outline-none ring-1 ring-inset ring-emerald-400/25 focus:ring-emerald-400"
               >
                 {AI_LANGUAGES.map((name) => (
                   <option key={name} value={name}>
@@ -214,11 +236,11 @@ export default function AiAssistant({ roomId }: { roomId: string }) {
                 ))}
               </select>
             </div>
-            <p className="text-xs text-blue-100">You can review the result before it changes the document.</p>
+            <p className="text-xs text-violet-200/80">You can review the result before it changes the document.</p>
           </div>
         ) : state.step === 'loading' ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-blue-100">
-            <Loader2 className="size-4 animate-spin" />
+          <p role="status" className="flex items-center gap-2 text-sm text-violet-100">
+            <Loader2 className="size-4 animate-spin text-violet-300" />
             {state.label}
           </p>
         ) : state.step === 'error' ? (
@@ -226,7 +248,7 @@ export default function AiAssistant({ roomId }: { roomId: string }) {
             <p role="alert" className="text-sm text-red-400">
               {state.message}
             </p>
-            <button type="button" className="self-end rounded-md px-3 py-1.5 text-sm hover:bg-dark-300" onClick={() => setState({ step: 'menu' })}>
+            <button type="button" className={`self-end ${quietButton}`} onClick={() => setState({ step: 'menu' })}>
               Back
             </button>
           </div>
@@ -235,18 +257,18 @@ export default function AiAssistant({ roomId }: { roomId: string }) {
             <div
               role="region"
               aria-label="AI result"
-              className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md bg-dark-400 px-3 py-2 text-sm"
+              className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md bg-violet-500/[0.07] px-3 py-2 text-sm ring-1 ring-inset ring-violet-400/20"
             >
               {state.text}
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" className="rounded-md px-3 py-1.5 text-sm hover:bg-dark-300" onClick={close}>
+              <button type="button" className={quietButton} onClick={close}>
                 Discard
               </button>
-              <button type="button" className="rounded-md px-3 py-1.5 text-sm hover:bg-dark-300" onClick={() => apply('insert')}>
+              <button type="button" className={quietButton} onClick={() => apply('insert')}>
                 Insert below
               </button>
-              <button type="button" className="rounded-md bg-blue-500 px-3 py-1.5 text-sm font-medium" onClick={() => apply('replace')}>
+              <button type="button" className="rounded-md bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-1.5 text-sm font-medium shadow-[0_2px_12px_rgb(124_58_237/0.35)] hover:from-violet-500 hover:to-indigo-500" onClick={() => apply('replace')}>
                 Replace
               </button>
             </div>
