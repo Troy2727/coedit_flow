@@ -8,6 +8,7 @@ import {
   INSERT_UNORDERED_LIST_COMMAND,
   REMOVE_LIST_COMMAND,
 } from '@lexical/list';
+import { INSERT_HORIZONTAL_RULE_COMMAND } from '@lexical/react/LexicalHorizontalRuleNode';
 import { $createHeadingNode, $isHeadingNode } from '@lexical/rich-text';
 import { $setBlocksType } from '@lexical/selection';
 import { $findMatchingParent, mergeRegister } from '@lexical/utils';
@@ -19,9 +20,11 @@ import {
   CAN_REDO_COMMAND,
   CAN_UNDO_COMMAND,
   COMMAND_PRIORITY_LOW,
+  COMMAND_PRIORITY_NORMAL,
   type ElementFormatType,
   FORMAT_ELEMENT_COMMAND,
   FORMAT_TEXT_COMMAND,
+  KEY_DOWN_COMMAND,
   REDO_COMMAND,
   type TextFormatType,
   UNDO_COMMAND,
@@ -41,6 +44,8 @@ import {
   ListOrdered,
   type LucideIcon,
   Redo2,
+  RemoveFormatting,
+  SeparatorHorizontal,
   Strikethrough,
   Underline,
   Undo2,
@@ -51,6 +56,7 @@ import Hint from '@/components/Hint';
 import ImageButton from './ImageButton';
 import LinkButton from './LinkButton';
 import SuggestEditButton from './SuggestEditButton';
+import { clearFormatting } from './clearFormatting';
 import TableControls from './TableControls';
 import TextStyleControls from './TextStyleControls';
 
@@ -185,6 +191,22 @@ export default function ToolbarPlugin() {
   const block = useCurrentBlock();
   const { formats, canUndo, canRedo } = useSelectionState();
 
+  // Ctrl+\ clears formatting, as in Google Docs.
+  useEffect(
+    () =>
+      editor.registerCommand(
+        KEY_DOWN_COMMAND,
+        (event) => {
+          if (event.key !== '\\' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return false;
+          event.preventDefault();
+          clearFormatting(editor);
+          return true;
+        },
+        COMMAND_PRIORITY_NORMAL,
+      ),
+    [editor],
+  );
+
   // Clicking the active heading turns the block back into a paragraph.
   const setHeading = (tag: Heading) =>
     editor.update(() => {
@@ -214,6 +236,7 @@ export default function ToolbarPlugin() {
           onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, f.format)}
         />
       ))}
+      <ToolButton label="Clear formatting" title="Clear formatting (Ctrl+\)" icon={RemoveFormatting} onClick={() => clearFormatting(editor)} />
       <Divider />
       <TextStyleControls />
       <LinkButton />
@@ -235,6 +258,11 @@ export default function ToolbarPlugin() {
       ))}
       <Divider />
       <TableControls />
+      <ToolButton
+        label="Horizontal line"
+        icon={SeparatorHorizontal}
+        onClick={() => editor.dispatchCommand(INSERT_HORIZONTAL_RULE_COMMAND, undefined)}
+      />
     </div>
   );
 }

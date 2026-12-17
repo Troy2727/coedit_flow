@@ -11,6 +11,8 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
+import { HorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
+import { HorizontalRulePlugin } from '@lexical/react/LexicalHorizontalRulePlugin';
 import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
@@ -63,6 +65,7 @@ const NODES = [
   TableCellNode,
   ImageNode,
   SuggestionNode,
+  HorizontalRuleNode,
 ];
 
 interface EditorProps {
@@ -154,6 +157,7 @@ export function Editor({ roomId, currentUserType, isCreator, title, preview }: E
                 <CheckListPlugin />
                 <TabIndentationPlugin />
                 <TablePlugin />
+                <HorizontalRulePlugin />
                 <LinkPlugin validateUrl={validateUrl} />
                 <AutoLinkPlugin matchers={AUTO_LINK_MATCHERS} />
                 {/* Editors open links from the link popover; viewers can click them directly. */}

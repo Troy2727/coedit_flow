@@ -12,6 +12,8 @@ const theme: EditorThemeClasses = {
   code: cls('code'),
   link: cls('link'),
   image: cls('image'),
+  hr: cls('hr'),
+  hrSelected: cls('hr-selected'),
   heading: Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'h5'].map((h) => [h, cls(`heading-${h}`)])),
   list: {
     ol: cls('list-ol'),
