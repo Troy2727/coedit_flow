@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- README screenshot animation (HyperFrames). Render from docs/: npx hyperframes@0.8.166 render . -c diagrams/screens/document-tools.html -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1600, height=1150" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../diagram.css" />
+  </head>
+  <body>
+    <div id="document-tools" data-composition-id="main" data-start="0" data-duration="8" data-width="1600" data-height="1150">
+      <script src="../diagram.js"></script>
+      <script>
+        window.__timelines["main"] = LiveDocsDiagram.screen(document.getElementById("document-tools"), "Find, fonts, Word and more", {
+            "src": "../../images/document-tools.png",
+            "alt": "The LiveDocs editor with find and replace open, a paragraph in the Georgia font, a horizontal line, and the Download and Copy buttons",
+            "callouts": [
+              { "x": 358, "y": 97, "w": 34, "h": 41, "label": "clear formatting", "lx": 40, "ly": 150, "at": 1.5 },
+              { "x": 403, "y": 97, "w": 138, "h": 41, "label": "choose a font", "lx": 404, "ly": 150, "at": 2.1 },
+              { "x": 365, "y": 304, "w": 720, "h": 30, "label": "horizontal line", "lx": 760, "ly": 345, "at": 2.7 },
+              { "x": 1168, "y": 150, "w": 416, "h": 114, "label": "find and replace", "lx": 1200, "ly": 285, "at": 3.3 },
+              { "x": 1312, "y": 100, "w": 108, "h": 36, "label": "download as Word", "lx": 1200, "ly": 365, "at": 3.9 },
+              { "x": 1424, "y": 100, "w": 77, "h": 36, "label": "make a copy", "lx": 1200, "ly": 445, "at": 4.5 }
+            ]
+          });
+      </script>
+    </div>
+  </body>
+</html>

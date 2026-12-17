@@ -24,8 +24,8 @@
     <a href="https://github.com/Troy2727/coedit_flow/actions/workflows/ci.yml"><img src="https://github.com/Troy2727/coedit_flow/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   </p>
   <p>
-    <a href="https://nextjs.org"><img alt="Next.js 14" src="https://img.shields.io/badge/Next.js%2014-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" /></a>
-    <a href="https://react.dev"><img alt="React 18" src="https://img.shields.io/badge/React%2018-61DAFB?style=for-the-badge&logo=react&logoColor=black" /></a>
+    <a href="https://nextjs.org"><img alt="Next.js 15" src="https://img.shields.io/badge/Next.js%2015-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" /></a>
+    <a href="https://react.dev"><img alt="React 19" src="https://img.shields.io/badge/React%2019-61DAFB?style=for-the-badge&logo=react&logoColor=black" /></a>
     <a href="https://www.typescriptlang.org"><img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript%205-3178C6?style=for-the-badge&logo=typescript&logoColor=white" /></a>
     <a href="https://lexical.dev"><img alt="Lexical" src="https://img.shields.io/badge/Lexical-050505?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMjAgMTEwIDExNSI+PHBhdGggZmlsbD0iIzc2QjZGRiIgZD0iTTIwIDU3aDIydjEwSDIwVjU3WiIvPjxwYXRoIGQ9Ik00NyA1N2gyMnYxMEg0N1Y1N1oiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNzQgNTdoOXYxMGgtOVY1N1pNMjAgNzNoMzZ2MTBIMjBWNzNaTTYxIDczaDIydjEwSDYxVjczWiIgZmlsbD0iIzc2QjZGRiIvPjxwYXRoIGQ9Ik0yMCA4OWgyMnYxMEgyMFY4OVoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNDcgODloMjJ2MTBINDdWODlaIiBmaWxsPSIjNzZCNkZGIi8+PHBhdGggZD0iTTc0IDg5aDl2MTBoLTlWODlaIiBmaWxsPSIjRkZGRkZGIi8+PHBhdGggZD0iTTAgMzdoODN2MTBIMTB2NjJoNzN2MTBIMFYzN1pNMTE4IDM3aC0xNXYxMGg1djYyaC01djEwaDE1VjM3WiIgZmlsbD0iI0ZGRkZGRiIvPjxwYXRoIGQ9Ik03OCAzMlYyMmgzMXYxMEg5OHY5MmgxMXYxMEg3OHYtMTBoMTBWMzJINzhaIiBmaWxsPSIjRkZGRkZGIi8+PC9zdmc+" /></a>
     <a href="https://liveblocks.io"><img alt="Liveblocks" src="https://img.shields.io/badge/Liveblocks-000000?style=for-the-badge" /></a>
@@ -33,7 +33,7 @@
     <a href="https://codemirror.net"><img alt="CodeMirror 6" src="https://img.shields.io/badge/CodeMirror%206-D30707?style=for-the-badge&logo=codemirror&logoColor=white" /></a>
     <a href="https://go.dev"><img alt="Go" src="https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white" /></a>
     <a href="https://www.sqlite.org"><img alt="SQLite" src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" /></a>
-    <a href="https://clerk.com"><img alt="Clerk 5" src="https://img.shields.io/badge/Clerk%205-6C47FF?style=for-the-badge&logo=clerk&logoColor=white" /></a>
+    <a href="https://clerk.com"><img alt="Clerk 6" src="https://img.shields.io/badge/Clerk%206-6C47FF?style=for-the-badge&logo=clerk&logoColor=white" /></a>
     <a href="https://tailwindcss.com"><img alt="Tailwind CSS 3" src="https://img.shields.io/badge/Tailwind%20CSS%203-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" /></a>
     <a href="https://ui.shadcn.com"><img alt="shadcn/ui" src="https://img.shields.io/badge/shadcn%2Fui-000000?style=for-the-badge&logo=shadcnui&logoColor=white" /></a>
     <a href="https://www.radix-ui.com"><img alt="Radix UI" src="https://img.shields.io/badge/Radix%20UI-161618?style=for-the-badge&logo=radixui&logoColor=white" /></a>
@@ -102,12 +102,14 @@
 
 ### <img src="docs/icons/pen-line.svg" width="20" height="20" alt="" /> Rich-text editing
 - Headings, bold, italic, underline, strikethrough, text alignment, and undo/redo
-- Font size, text color, and highlight color
+- Fonts (Arial, Courier New, Georgia, Times New Roman, Trebuchet MS, Verdana), font size, text color, and highlight color
+- **Clear formatting** (`Ctrl+\`) takes off bold, italic, fonts, colors, and alignment; headings stay
+- Horizontal lines from the toolbar, or by typing `---`
 - Bulleted, numbered, and checklist lists (Tab to nest)
 - Tables with insert/delete row and column controls
 - Images by URL with alt text (only `http(s)` sources render), or uploaded from your computer (PNG, JPEG, GIF, WebP up to 5 MB) into Liveblocks file storage. Each viewer gets a short-lived signed URL, so only people with access to the document can load them
 - Links with `Ctrl+K`, auto-linking of typed URLs, and blocking of unsafe (`javascript:`) links
-- Markdown shortcuts: `#` headings, `-` bullets, `1.` numbers, `[]` checkboxes, `**bold**`, `[text](url)`
+- Markdown shortcuts: `#` headings, `-` bullets, `1.` numbers, `[]` checkboxes, `---` lines, `**bold**`, `[text](url)`
 - Every toolbar button shows its name and keyboard shortcut on hover
 
 ### <img src="docs/icons/message-square-text.svg" width="20" height="20" alt="" /> Comments, suggestions & notifications
@@ -128,9 +130,11 @@
 
 ### <img src="docs/icons/file-down.svg" width="20" height="20" alt="" /> Document tools
 - Rename a document from its title at any time
+- **Find and replace** (`Ctrl+F`, or `Ctrl+H` to replace), with match case, regular expressions, and Replace all
+- **Make a copy** of any document you can open, from its toolbar (or, for your own documents, from the card's menu on the home page): the copy is yours, with the same text
 - Outline sidebar built from the document's headings (click to jump)
 - Live word count
-- Download as **Markdown**, or as **PDF** through the browser's print dialog (print styles hide the app UI)
+- Download as **Word** (.docx, with suggested edits as tracked changes) or **Markdown**, or as **PDF** through the browser's print dialog (print styles hide the app UI)
 - Works on a phone: the toolbar scrolls, and comments move below the text
 
 ### <img src="docs/icons/house.svg" width="20" height="20" alt="" /> Documents home
@@ -168,6 +172,16 @@
 <p align="center">
   <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/editor.gif" title="Open this image full size">
     <img src="docs/diagrams/renders/editor.gif" alt="The LiveDocs editor with a collaborator's live cursor, a suggested change, a comment thread, and the document outline" width="100%" />
+  </a>
+  <br />
+  <sub>Click the image to see it full size.</sub>
+</p>
+
+**Document tools: find and replace, fonts, clear formatting, lines, Word download, and make a copy**
+
+<p align="center">
+  <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/document-tools.gif" title="Open this image full size">
+    <img src="docs/diagrams/renders/document-tools.gif" alt="The LiveDocs editor with find and replace open, a paragraph in the Georgia font, a horizontal line, and the Download and Copy buttons" width="100%" />
   </a>
   <br />
   <sub>Click the image to see it full size.</sub>
@@ -287,8 +301,8 @@ flowchart LR
 ## <img src="docs/icons/layers.svg" width="24" height="24" alt="" /> Tech Stack
 
 **Framework**<br/>
-<a href="https://nextjs.org"><img alt="Next.js 14" src="https://img.shields.io/badge/Next.js%2014-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" /></a>
-<a href="https://react.dev"><img alt="React 18" src="https://img.shields.io/badge/React%2018-61DAFB?style=for-the-badge&logo=react&logoColor=black" /></a>
+<a href="https://nextjs.org"><img alt="Next.js 15" src="https://img.shields.io/badge/Next.js%2015-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" /></a>
+<a href="https://react.dev"><img alt="React 19" src="https://img.shields.io/badge/React%2019-61DAFB?style=for-the-badge&logo=react&logoColor=black" /></a>
 <a href="https://www.typescriptlang.org"><img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript%205-3178C6?style=for-the-badge&logo=typescript&logoColor=white" /></a>
 
 **Editor & real-time**<br/>
@@ -300,7 +314,7 @@ flowchart LR
 <a href="https://www.sqlite.org"><img alt="SQLite" src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" /></a>
 
 **Auth**<br/>
-<a href="https://clerk.com"><img alt="Clerk 5" src="https://img.shields.io/badge/Clerk%205-6C47FF?style=for-the-badge&logo=clerk&logoColor=white" /></a>
+<a href="https://clerk.com"><img alt="Clerk 6" src="https://img.shields.io/badge/Clerk%206-6C47FF?style=for-the-badge&logo=clerk&logoColor=white" /></a>
 
 **UI**<br/>
 <a href="https://tailwindcss.com"><img alt="Tailwind CSS 3" src="https://img.shields.io/badge/Tailwind%20CSS%203-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" /></a>
@@ -317,7 +331,7 @@ flowchart LR
 
 | Layer | Technology |
 |---|---|
-| Framework | [Next.js 14](https://nextjs.org) (App Router, Server Actions), React 18, TypeScript |
+| Framework | [Next.js 15](https://nextjs.org) (App Router, Server Actions), React 19, TypeScript |
 | Editor | [Lexical](https://lexical.dev) with list, link, markdown, and table-of-contents plugins |
 | Real-time | [Liveblocks](https://liveblocks.io) (Yjs CRDT sync, presence, comments, notifications, version history) |
 | Code sessions | [CodeMirror 6](https://codemirror.net) and [Yjs](https://yjs.dev) in the browser; a [Go](https://go.dev) server with [coder/websocket](https://github.com/coder/websocket) and [SQLite](https://www.sqlite.org) |
