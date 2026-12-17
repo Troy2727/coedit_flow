@@ -342,10 +342,12 @@ test('on a phone, a replay follows a long line and ends at the start of the code
   await startSession(page);
   await editor(page).pressSequentially('// one line of code that is a lot longer than the screen of a phone, so the end of it is out of view');
   await endSession(page);
+  // Reloading before the session has ended would load it live again, with no replay
+  const slider = page.getByRole('slider', { name: 'Replay position' });
+  await expect(slider).toBeVisible({ timeout: 30_000 });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
 
-  const slider = page.getByRole('slider', { name: 'Replay position' });
   const scrolledBy = () => page.locator('.cm-scroller').evaluate((box) => box.scrollLeft);
   await slider.press('End');
   await page.getByRole('button', { name: 'Back 5 edits' }).click();
