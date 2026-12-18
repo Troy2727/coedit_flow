@@ -13,7 +13,6 @@ import { addAlert } from '@/lib/codeAlerts';
 import { type CodeAiAction, codeAiLabels, givesCode, MAX_AI_CODE, MAX_AI_QUESTION, MAX_AI_RUN_OUTPUT, readAiTests } from '@/lib/codeAiOptions';
 import type { GetPass } from '@/lib/codeConnection';
 import type { Run } from '@/lib/codeRuns';
-import { panel } from './Suggestions';
 import type { Language } from './languages';
 
 /** The code the assistant works on: the selection, or the whole file when nothing is selected. */
@@ -73,7 +72,17 @@ function runText(run: Run): string {
   return lines.join('\n').slice(0, MAX_AI_RUN_OUTPUT);
 }
 
-const actionButton = 'rounded-lg bg-dark-400 px-3 py-2 text-left text-[13px] font-medium text-white transition-colors hover:bg-dark-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400';
+// The documents' AI panel colors (see components/editor/AiAssistant.tsx)
+const panel =
+  'rounded-xl border-violet-400/30 bg-dark-200 bg-[radial-gradient(30rem_14rem_at_100%_0%,rgb(139_92_246/0.16),transparent_70%),radial-gradient(24rem_12rem_at_0%_100%,rgb(34_211_238/0.08),transparent_70%)] p-4 text-white shadow-[0_8px_30px_rgb(124_58_237/0.18)]';
+const actionButton = 'rounded-lg px-3 py-2 text-left text-[13px] font-medium ring-1 ring-inset transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400';
+const violet = 'bg-violet-500/10 text-violet-100 ring-violet-400/25 hover:bg-violet-500/20';
+const cyan = 'bg-cyan-500/10 text-cyan-100 ring-cyan-400/25 hover:bg-cyan-500/20';
+const emerald = 'bg-emerald-500/10 text-emerald-100 ring-emerald-400/25 hover:bg-emerald-500/20';
+const tint = { explain: cyan, fix: emerald, improve: violet, comment: cyan, tests: emerald };
+const box = 'bg-violet-500/[0.07] ring-1 ring-inset ring-violet-400/20';
+const primary = 'bg-transparent bg-gradient-to-r from-violet-600 to-indigo-600 px-4 shadow-[0_2px_12px_rgb(124_58_237/0.35)] hover:from-violet-500 hover:to-indigo-500';
+const secondary = 'bg-transparent px-4 text-violet-100 hover:bg-violet-500/15';
 const codeBox = 'max-h-48 overflow-auto whitespace-pre px-2 py-1.5 font-code text-xs leading-5 [font-variant-ligatures:none] [scrollbar-color:#2E3D5B_transparent] [scrollbar-width:thin]';
 
 /** "AI" in the code toolbar: explain, fix, improve, comment or test the code, or ask about it. Code answers are shown before they go in. */
@@ -177,30 +186,30 @@ export default function AiAssistant(props: Props) {
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         {isOwner && (
-          <label className="flex items-center justify-between gap-3 border-b border-dark-500 pb-3 text-[13px]">
+          <label className="flex items-center justify-between gap-3 border-b border-violet-400/20 pb-3 text-[13px] [&_button[data-state=checked]]:bg-violet-600">
             <span>
               <span className="block font-medium">AI for everyone in this session</span>
-              <span className="text-blue-100">{forEveryone ? 'Guests can use AI too. Each use is recorded.' : 'Only you can use AI.'}</span>
+              <span className="text-violet-200/80">{forEveryone ? 'Guests can use AI too. Each use is recorded.' : 'Only you can use AI.'}</span>
             </span>
             <Switch aria-label="AI for everyone in this session" checked={forEveryone} onCheckedChange={changeForEveryone} disabled={switching} />
           </label>
         )}
 
         {!target?.code.trim() ? (
-          <p className="text-[13px] text-blue-100">Write some code first, then ask the assistant about it.</p>
+          <p className="text-[13px] text-violet-100">Write some code first, then ask the assistant about it.</p>
         ) : tooLong ? (
-          <p role="alert" className="text-[13px] text-amber-400">
+          <p role="alert" className="text-[13px] text-red-400">
             That is too much code. Select at most {MAX_AI_CODE.toLocaleString('en-US')} characters at a time.
           </p>
         ) : state.step === 'menu' ? (
           <>
-            <p className="text-[13px] text-blue-100">
+            <p className="text-[13px] text-violet-100">
               {target.wholeFile ? 'Nothing is selected, so the assistant works on the whole file' : `Works on the selected code (${lines} ${lines === 1 ? 'line' : 'lines'})`}.
               {' '}Code answers are shown before they change anything.
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {(['explain', 'fix', 'improve', 'comment', 'tests'] as const).map((action) => (
-                <button key={action} type="button" className={actionButton} onClick={() => run(action)}>
+                <button key={action} type="button" className={`${actionButton} ${tint[action]}`} onClick={() => run(action)}>
                   {codeAiLabels[action]}
                 </button>
               ))}
@@ -220,22 +229,22 @@ export default function AiAssistant(props: Props) {
                   onChange={(event) => setQuestion(event.target.value)}
                   maxLength={MAX_AI_QUESTION}
                   placeholder="Why is this slow?"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-dark-500 bg-dark-200 px-3 text-[13px] text-white outline-none placeholder:text-blue-100/50 focus:border-blue-400 [@media(pointer:coarse)]:text-base"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-violet-400/25 bg-violet-500/[0.07] px-3 text-[13px] text-white outline-none placeholder:text-violet-200/50 focus:border-violet-400 [@media(pointer:coarse)]:text-base"
                 />
-                <Button type="submit" disabled={!question.trim()} className="h-9 bg-blue-500 px-4 hover:bg-blue-400">Ask</Button>
+                <Button type="submit" disabled={!question.trim()} className={`h-9 ${primary}`}>Ask</Button>
               </div>
             </form>
-            <p className="text-xs text-blue-100/70">Everyone in the session is told when you use AI, and the replay shows it.</p>
+            <p className="text-xs text-violet-200/80">Everyone in the session is told when you use AI, and the replay shows it.</p>
           </>
         ) : state.step === 'loading' ? (
-          <p role="status" className="flex items-center gap-2 text-[13px] text-blue-100">
-            <Loader2 className="size-4 animate-spin" aria-hidden />
+          <p role="status" className="flex items-center gap-2 text-[13px] text-violet-100">
+            <Loader2 className="size-4 animate-spin text-violet-300" aria-hidden />
             Working on it: {codeAiLabels[state.action]}...
           </p>
         ) : state.step === 'error' ? (
           <>
-            <p role="alert" className="text-[13px] text-amber-400">{state.message}</p>
-            <Button onClick={() => setState({ step: 'menu' })} className="self-end border border-dark-500 bg-transparent px-4 hover:bg-dark-500">Back</Button>
+            <p role="alert" className="text-[13px] text-red-400">{state.message}</p>
+            <Button onClick={() => setState({ step: 'menu' })} className={`${secondary} self-end`}>Back</Button>
           </>
         ) : (
           <Answer {...props} answer={state} onDone={finish} onClose={close} />
@@ -244,8 +253,6 @@ export default function AiAssistant(props: Props) {
     </Popover>
   );
 }
-
-const secondary = 'border border-dark-500 bg-transparent px-4 hover:bg-dark-500';
 
 function Answer({ answer: { action, target, text }, isOwner, onApply, onSuggest, onAddTests, onDone, onClose }: Props & {
   answer: Extract<State, { step: 'answer' }>;
@@ -257,17 +264,17 @@ function Answer({ answer: { action, target, text }, isOwner, onApply, onSuggest,
   if (givesCode(action)) {
     return (
       <>
-        <div role="region" aria-label="AI result" className="flex flex-col gap-2 rounded-lg bg-dark-200 p-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#8598bf]">Before</p>
+        <div role="region" aria-label="AI result" className={`flex flex-col gap-2 rounded-lg p-2 ${box}`}>
+          <p className="text-xs font-semibold uppercase tracking-wide text-violet-200/80">Before</p>
           <del className={`${codeBox} block bg-red-500/15 text-red-300 no-underline`}>{target.code}</del>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#8598bf]">After</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-violet-200/80">After</p>
           <ins aria-label="New code" className={`${codeBox} block bg-green-500/15 text-green-300 no-underline`}>{text}</ins>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           <Button onClick={onClose} className={secondary}>Discard</Button>
           {!isOwner && onSuggest && <Button onClick={() => onDone(onSuggest(target, text))} className={secondary}>Suggest</Button>}
           <Button onClick={() => onDone(onApply(target, text, 'insert'))} className={secondary}>Insert below</Button>
-          <Button onClick={() => onDone(onApply(target, text, 'replace'))} className="bg-blue-500 px-4 hover:bg-blue-400">Replace</Button>
+          <Button onClick={() => onDone(onApply(target, text, 'replace'))} className={primary}>Replace</Button>
         </div>
       </>
     );
@@ -277,13 +284,13 @@ function Answer({ answer: { action, target, text }, isOwner, onApply, onSuggest,
     const tests = readAiTests(text);
     return (
       <>
-        <div role="region" aria-label="AI result" className="rounded-lg bg-dark-200 p-3 font-code text-[13px]">
+        <div role="region" aria-label="AI result" className={`rounded-lg p-3 font-code text-[13px] ${box}`}>
           {tests.length ? (
             <ul className="flex flex-col gap-1">
               {tests.map(({ call, expected }, i) => (
                 <li key={i} className="break-words">
                   <span className="text-white">{call}</span>
-                  <span className="font-sans text-blue-100/70"> should give </span>
+                  <span className="font-sans text-violet-200/80"> should give </span>
                   <span className="text-white">{expected}</span>
                 </li>
               ))}
@@ -293,7 +300,7 @@ function Answer({ answer: { action, target, text }, isOwner, onApply, onSuggest,
           )}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {!onAddTests && tests.length > 0 && <p className="mr-auto text-xs text-blue-100">Only the host can add tests.</p>}
+          {!onAddTests && tests.length > 0 && <p className="mr-auto text-xs text-violet-200/80">Only the host can add tests.</p>}
           <Button onClick={onClose} className={secondary}>Discard</Button>
           {onAddTests && tests.length > 0 && (
             <Button
@@ -304,7 +311,7 @@ function Answer({ answer: { action, target, text }, isOwner, onApply, onSuggest,
                 setAdding(false);
                 onDone(saved ? undefined : "The tests didn't save. Try again.");
               }}
-              className="bg-blue-500 px-4 hover:bg-blue-400"
+              className={primary}
             >
               {adding ? 'Adding...' : 'Add as tests'}
             </Button>
@@ -317,7 +324,7 @@ function Answer({ answer: { action, target, text }, isOwner, onApply, onSuggest,
   // Explain and Ask: an answer to read. Nothing goes into the code.
   return (
     <>
-      <div role="region" aria-label="AI answer" className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg bg-dark-200 p-3 text-[13px] leading-relaxed">
+      <div role="region" aria-label="AI answer" className={`max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg p-3 text-[13px] leading-relaxed ${box}`}>
         {text}
       </div>
       <Button onClick={onClose} className={`${secondary} self-end`}>Close</Button>
