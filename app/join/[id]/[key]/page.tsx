@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import JoinSession from '@/components/code/JoinSession';
 import Notice from '@/components/code/Notice';
+import { aiAssistantEnabled } from '@/lib/ai';
 import { canOpen, findSession, sessionHost } from '@/lib/codeSessions';
 
 export const metadata: Metadata = {
@@ -27,5 +28,5 @@ export default async function JoinPage({ params }: { params: Promise<{ id: strin
   if (user && room.usersAccesses[user.emailAddresses[0].emailAddress]) redirect(`/code/${id}`);
 
   const { title, creatorId } = room.metadata as RoomMetadata;
-  return <JoinSession roomId={id} joinKey={key} title={title} host={await sessionHost(creatorId)} />;
+  return <JoinSession roomId={id} joinKey={key} title={title} host={await sessionHost(creatorId)} aiEnabled={aiAssistantEnabled} />;
 }

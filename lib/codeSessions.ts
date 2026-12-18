@@ -55,6 +55,24 @@ export function signPass(room: string, person: CodePerson): string {
   return `${payload}.${sign(payload)}`;
 }
 
+/**
+ * The person a pass was given to, if it is genuine, still fresh, and for this session. Our own
+ * routes take it too, so they know who is calling in exactly the way the sync server does.
+ */
+export function readPass(room: string, pass: unknown): CodePerson | undefined {
+  if (typeof pass !== 'string') return undefined;
+  const [payload, signature] = pass.split('.');
+  if (!payload || !isSame(signature, sign(payload))) return undefined;
+  try {
+    const { room: passRoom, user, name, color, role, exp } = JSON.parse(Buffer.from(payload, 'base64url').toString());
+    if (passRoom !== room || typeof exp !== 'number' || exp < Date.now() / 1000) return undefined;
+    if (typeof user !== 'string' || typeof name !== 'string' || !['owner', 'editor', 'viewer'].includes(role)) return undefined;
+    return { user, name, color: String(color), role };
+  } catch {
+    return undefined;
+  }
+}
+
 /** The link to join a session and the link to watch its replay, and where their ids are saved on the room. */
 export const linkFields = { join: 'link', replay: 'replay' } as const;
 export type LinkKind = keyof typeof linkFields;

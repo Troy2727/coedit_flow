@@ -17,7 +17,8 @@ declare type GeneralAccess = 'restricted' | 'viewer' | 'commenter' | 'editor';
 
 /**
  * Stored on each Liveblocks room. `creatorId` and `email` are the owner's (see transferOwnership). Code sessions have `kind: 'code'`, a
- * `link` or `replay` id while that link is on (see lib/codeSessions.ts), and `ended` once they are over.
+ * `link` or `replay` id while that link is on (see lib/codeSessions.ts), `ai: 'on'` while the host lets
+ * everyone use the AI assistant (see lib/codeAi.ts), and `ended` once they are over.
  * `preview` and `timeline` are for the cards on the home page (see lib/preview.ts).
  */
 declare type RoomMetadata = {
@@ -28,6 +29,7 @@ declare type RoomMetadata = {
   link?: string;
   replay?: string;
   ended?: 'yes';
+  ai?: 'on';
   preview?: string;
   timeline?: string;
   /** Who typed in a code session, for the faces on its card (see lib/preview.ts). */

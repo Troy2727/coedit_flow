@@ -2,6 +2,7 @@ import { currentUser } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import CodeSession from '@/components/code/CodeSession';
 import { getDocument } from '@/lib/actions/room.actions';
+import { aiAssistantEnabled } from '@/lib/ai';
 import { codeSessionsEnabled, linkPath, sessionHost } from '@/lib/codeSessions';
 
 /** A code session, for its owner and anyone signed in who was given access. Guests come in through /join. */
@@ -24,6 +25,8 @@ export default async function CodePage({ params }: SearchParamProps) {
       joinPath={isOwner ? linkPath('join', room) : undefined}
       replayPath={isOwner ? linkPath('replay', room) : undefined}
       ended={Boolean(ended)}
+      aiEnabled={aiAssistantEnabled}
+      aiForEveryone={isOwner ? room.metadata.ai === 'on' : undefined}
     />
   );
 }
