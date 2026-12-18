@@ -83,15 +83,20 @@ const $suggestionNodes = (suggestionId?: string) =>
     .filter((node): node is SuggestionNode => $isSuggestionNode(node))
     .filter((node) => suggestionId === undefined || node.getSuggestionId() === suggestionId);
 
+/** Starts the id of a suggestion that added whole paragraphs, so that rejecting it removes them too. */
+export const BLOCK_SUGGESTION = 'block-';
+
 /** Accepting keeps the inserted text and drops the deleted text; rejecting does the opposite. */
 export function $resolveSuggestion(suggestionId: string, accept: boolean) {
   const keep: SuggestionKind = accept ? 'insert' : 'delete';
 
   for (const node of $suggestionNodes(suggestionId)) {
+    const block = node.getParent();
     if (node.getKind() === keep) {
       for (const child of node.getChildren()) node.insertBefore(child);
     }
     node.remove();
+    if (!accept && suggestionId.startsWith(BLOCK_SUGGESTION) && block?.isEmpty()) block.remove();
   }
 }
 
@@ -102,7 +107,8 @@ export function $listSuggestions(): SuggestionSummary[] {
   for (const node of $suggestionNodes()) {
     const id = node.getSuggestionId();
     const entry = byId.get(id) ?? { id, authorName: node.getAuthorName(), createdAt: node.getCreatedAt(), deleted: '', inserted: '' };
-    if (node.getKind() === 'insert') entry.inserted += node.getTextContent();
+    const gap = entry.inserted && id.startsWith(BLOCK_SUGGESTION) ? ' ' : '';
+    if (node.getKind() === 'insert') entry.inserted += gap + node.getTextContent();
     else entry.deleted += node.getTextContent();
     byId.set(id, entry);
   }

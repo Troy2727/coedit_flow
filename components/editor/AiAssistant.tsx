@@ -17,11 +17,15 @@ import {
   type RangeSelection,
 } from 'lexical';
 import { AlignLeft, Languages, Loader2, Sparkles, WandSparkles } from 'lucide-react';
+import { nanoid } from 'nanoid';
 import { useId, useRef, useState } from 'react';
 
 import Hint from '@/components/Hint';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AI_LANGUAGES, type AiAction, type AiLanguage, MAX_AI_INPUT } from '@/lib/aiOptions';
+import { $createSuggestionNode } from './nodes/SuggestionNode';
+import { $suggestTyping, suggestingAuthor } from './plugins/suggestingCore';
+import { BLOCK_SUGGESTION } from './suggestions';
 
 /** What was selected when the menu opened: the result replaces exactly this. */
 type Snapshot = { text: string; selection: RangeSelection };
@@ -48,7 +52,8 @@ const paragraphsOf = (text: string) =>
     .map((line) => line.trim())
     .filter(Boolean);
 
-/** Replaces the snapshot's selection with `text`, through the editor so it syncs and can be undone. */
+/** Replaces the snapshot's selection with `text`, through the editor so it syncs and can be undone.
+ * In suggesting mode it becomes a suggestion instead. */
 function replaceSelection(editor: LexicalEditor, snapshot: Snapshot, text: string): boolean {
   let done = false;
   editor.update(() => {
@@ -58,13 +63,19 @@ function replaceSelection(editor: LexicalEditor, snapshot: Snapshot, text: strin
     $setSelection(selection);
     if (selection.getTextContent() !== snapshot.text) return;
 
-    paragraphsOf(text).forEach((line, i) => {
-      const current = $getSelection();
-      if (!$isRangeSelection(current)) return;
-      if (i > 0) current.insertParagraph();
-      const next = $getSelection();
-      if ($isRangeSelection(next)) next.insertText(line);
-    });
+    const author = suggestingAuthor(editor);
+    if (author) {
+      // Line breaks rather than new paragraphs, so that rejecting leaves nothing behind
+      $suggestTyping(paragraphsOf(text).join('\n'), author);
+    } else {
+      paragraphsOf(text).forEach((line, i) => {
+        const current = $getSelection();
+        if (!$isRangeSelection(current)) return;
+        if (i > 0) current.insertParagraph();
+        const next = $getSelection();
+        if ($isRangeSelection(next)) next.insertText(line);
+      });
+    }
     done = true;
   });
   return done;
@@ -78,7 +89,12 @@ function insertBelow(editor: LexicalEditor, snapshot: Snapshot, text: string): b
     if (!$getNodeByKey(anchor.key) || !$getNodeByKey(focus.key)) return;
     // The block where the selection ends, whichever way it was made
     const node = (focus.isBefore(anchor) ? anchor : focus).getNode();
-    const paragraphs = paragraphsOf(text).map((line) => $createParagraphNode().append($createTextNode(line)));
+    const author = suggestingAuthor(editor);
+    const id = `${BLOCK_SUGGESTION}${nanoid()}`;
+    const paragraphs = paragraphsOf(text).map((line) => {
+      const content = $createTextNode(line);
+      return $createParagraphNode().append(author ? $createSuggestionNode('insert', id, author).append(content) : content);
+    });
     if (paragraphs.length === 0) return;
     if ($isRootNode(node)) {
       $getRoot().append(...paragraphs);
