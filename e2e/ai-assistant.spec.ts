@@ -100,3 +100,38 @@ test('viewers get no AI button, and the server turns them away', async ({ page, 
 
   await guest.context.close();
 });
+
+test('in Suggesting mode, Replace is a suggestion that can be rejected', async ({ page }) => {
+  await createDocument(page);
+  const editor = editorOf(page);
+  await page.getByRole('button', { name: 'Suggesting mode' }).click();
+  await typeAndSelect(page, 'teh plan is good');
+
+  const panel = await openAssistant(page);
+  await panel.getByRole('button', { name: 'Improve writing' }).click();
+  await panel.getByRole('button', { name: 'Replace', exact: true }).click();
+
+  // The words typed while suggesting were this person's own suggestion, so they are swapped inside it
+  await expect(editor.locator('ins')).toHaveText('teh plan is good (improved)');
+  await page.getByRole('region', { name: 'Suggestions' }).getByRole('button', { name: 'Reject suggestion' }).click();
+  await expect(editor).toHaveText('');
+});
+
+test('in Suggesting mode, Insert below is a suggestion, and rejecting removes its paragraph', async ({ page }) => {
+  await createDocument(page);
+  const editor = editorOf(page);
+  await typeAndSelect(page, 'Good morning');
+  await page.getByRole('button', { name: 'Suggesting mode' }).click();
+  await editorOf(page).click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+Home');
+  await waitForSelection(page, 'Good morning');
+
+  const panel = await openAssistant(page);
+  await panel.getByRole('button', { name: 'Improve writing' }).click();
+  await panel.getByRole('button', { name: 'Insert below', exact: true }).click();
+  await expect(editor.locator('ins')).toHaveText('Good morning (improved)');
+
+  await page.getByRole('region', { name: 'Suggestions' }).getByRole('button', { name: 'Reject suggestion' }).click();
+  await expect(editor.locator('p')).toHaveText(['Good morning']);
+});

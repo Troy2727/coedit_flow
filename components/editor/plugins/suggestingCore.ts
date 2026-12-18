@@ -414,6 +414,12 @@ export function $suggestNativeEdit(snapshot: TextSnapshot, author: SuggestionAut
   if (!prefix) node.remove();
 }
 
+/** Who is suggesting, while an editor is in suggesting mode. */
+const suggesting = new WeakMap<LexicalEditor, () => SuggestionAuthor>();
+
+/** For changes that don't come from typing, such as the AI assistant: they must be suggestions too. */
+export const suggestingAuthor = (editor: LexicalEditor): SuggestionAuthor | undefined => suggesting.get(editor)?.();
+
 // How long to let the browser and Lexical settle after a phone keyboard edited the page itself
 const NATIVE_EDIT_DELAY_MS = 50;
 
@@ -423,6 +429,7 @@ const NATIVE_EDIT_DELAY_MS = 50;
  * tables, Enter and undo still apply directly; dropping things into the document is blocked.
  */
 export function registerSuggestingMode(editor: LexicalEditor, getAuthor: () => SuggestionAuthor) {
+  suggesting.set(editor, getAuthor);
   // Edits the browser makes on its own (see $suggestNativeEdit) are compared with a
   // snapshot; `handled` says one of the commands below already took care of it.
   let snapshot: TextSnapshot | null = null;
@@ -542,6 +549,7 @@ export function registerSuggestingMode(editor: LexicalEditor, getAuthor: () => S
   );
 
   return () => {
+    suggesting.delete(editor);
     unregister();
     if (root) unlisten(root);
     clearTimeout(timer);
