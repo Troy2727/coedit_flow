@@ -19,7 +19,7 @@
     from a link with just a name, and every change is recorded, so you can watch the code being written
     afterwards. Permissions are checked on the server, and the end-to-end tests drive two browsers at once.
   </p>
-  <p><a href="https://coeditflow.vercel.app"><b>Open the live app</b></a> · <a href="https://coeditflow.vercel.app/replay/6fF-Mis4JGyZJ1-RJS0wd/ptUnwkjIcDSA4JpeAbSPMr"><b>Watch a replay, no sign-up</b></a></p>
+  <p><a href="https://coeditflow.vercel.app"><b>Open the live app</b></a></p>
   <p>
     <a href="https://github.com/Troy2727/coedit_flow/actions/workflows/ci.yml"><img src="https://github.com/Troy2727/coedit_flow/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   </p>
