@@ -1,7 +1,7 @@
 'use client';
 
 import { Loader2, Sparkles } from 'lucide-react';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import * as Y from 'yjs';
 import Hint from '@/components/Hint';
@@ -13,7 +13,7 @@ import { addAlert } from '@/lib/codeAlerts';
 import { type CodeAiAction, codeAiLabels, givesCode, MAX_AI_CODE, MAX_AI_QUESTION, MAX_AI_RUN_OUTPUT, readAiTests } from '@/lib/codeAiOptions';
 import type { GetPass } from '@/lib/codeConnection';
 import type { Run } from '@/lib/codeRuns';
-import { panel, toolButton } from './Suggestions';
+import { panel } from './Suggestions';
 import type { Language } from './languages';
 
 /** The code the assistant works on: the selection, or the whole file when nothing is selected. */
@@ -85,6 +85,7 @@ export default function AiAssistant(props: Props) {
   const [target, setTarget] = useState<AiTarget>();
   const [switching, setSwitching] = useState(false);
   const request = useRef<AbortController>(undefined);
+  const gradientId = useId();
 
   function toggle(next: boolean) {
     setOpen(next);
@@ -151,9 +152,20 @@ export default function AiAssistant(props: Props) {
   return (
     <Popover open={open} onOpenChange={toggle}>
       <Hint label="AI assistant">
-        <PopoverTrigger aria-label="AI assistant" className={toolButton}>
-          <Sparkles className="size-4" aria-hidden />
-          <span className="max-[860px]:hidden">AI</span>
+        <PopoverTrigger
+          aria-label="AI assistant"
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm transition-[filter] hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 [@media(pointer:coarse)]:h-11"
+        >
+          {/* The same colored sparkles and label as the documents' AI button */}
+          <svg width="0" height="0" className="absolute" aria-hidden>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#a78bfa" />
+              <stop offset="50%" stopColor="#f0abfc" />
+              <stop offset="100%" stopColor="#67e8f9" />
+            </linearGradient>
+          </svg>
+          <Sparkles className="size-5" stroke={`url(#${gradientId})`} aria-hidden />
+          <span className="bg-gradient-to-br from-violet-400 via-fuchsia-300 to-cyan-300 bg-clip-text font-medium text-transparent max-[860px]:hidden">AI</span>
         </PopoverTrigger>
       </Hint>
       <PopoverContent
