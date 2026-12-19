@@ -5,16 +5,20 @@ import { defaultKeymap, indentWithTab } from '@codemirror/commands';
 import { bracketMatching, indentOnInput } from '@codemirror/language';
 import { Compartment, EditorState } from '@codemirror/state';
 import { drawSelection, dropCursor, EditorView, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, placeholder } from '@codemirror/view';
-import { Sparkles } from 'lucide-react';
+import { PenTool, Sparkles } from 'lucide-react';
 import { nanoid } from 'nanoid';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import dynamic from 'next/dynamic';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { yCollab, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
+import { Button } from '@/components/ui/button';
+import { describeBoard } from '@/lib/boardDescription';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cursorIndex, type CodeConnection, type CodeState, type GetPass, type Participant } from '@/lib/codeConnection';
 import { MAX_TEST_LENGTH, MAX_TESTS } from '@/lib/codeRuns';
 import type { Host } from '@/lib/codeSessions';
+import { sharedElements } from '@/lib/drawing';
 import { questionCode, type Question } from '@/lib/questions';
 import { closeSuggestion, MAX_SUGGESTION, sharePlaces, suggest, suggestionsIn, type OpenSuggestion } from '@/lib/codeSuggestions';
 import { cn } from '@/lib/utils';
@@ -29,6 +33,13 @@ import { RunButton, RunPanel, useRunner } from './RunPanel';
 import { suggestionMarks } from './suggestionMarks';
 import { SuggestButton, SuggestionList, SuggestionsButton, useSuggestions } from './Suggestions';
 import { useAlerts } from './useAlerts';
+import { useBoardNews } from './useBoardNews';
+
+// Excalidraw is large and needs a browser, so it only loads when someone opens it
+const DrawingBoard = dynamic(() => import('./DrawingBoard'), {
+  ssr: false,
+  loading: () => <p role="status" className="p-5 text-sm text-blue-100">Opening the whiteboard...</p>,
+});
 
 // The sync server refuses changes over 1 MiB
 const MAX_LENGTH = 100_000;
@@ -75,6 +86,8 @@ type Props = {
 /** The shared code, with the language menu and everyone who is here above it. */
 export default function CodeEditor({ roomId, connection, state, host, getPass, aiEnabled = false, aiForEveryone: savedAi }: Props) {
   const holder = useRef<HTMLDivElement>(null);
+  const [drawing, setDrawing] = useState(false);
+  const unseen = useBoardNews(connection.doc, drawing);
   const editor = useRef<EditorView>(undefined);
   const history = useRef<Y.UndoManager>(undefined);
   const [language, setLanguage] = useLanguage(connection.doc);
@@ -229,32 +242,68 @@ export default function CodeEditor({ roomId, connection, state, host, getPass, a
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:pl-5">
         {/* On a phone the tools scroll sideways rather than push the page wider */}
         <div className="-m-1 flex min-w-0 items-center gap-2 overflow-x-auto p-1 [scrollbar-width:none] sm:gap-3">
-          <span className="hidden font-code text-[13px] font-medium text-blue-100 sm:block">{languages[language].file}</span>
-          <Select value={language} onValueChange={setLanguage} disabled={!canEdit}>
-            <SelectTrigger
-              aria-label="Language"
-              className="h-8 w-fit gap-1.5 rounded-lg border-none bg-dark-350 px-3 text-[13px] font-medium text-blue-100 ring-offset-dark-200 transition-colors hover:bg-dark-500 hover:text-white focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-blue-400 [@media(pointer:coarse)]:h-11"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl border-dark-500 bg-dark-350 text-blue-100 shadow-xl">
-              {Object.entries(languages).map(([id, { label }]) => (
-                <SelectItem key={id} value={id} className="cursor-pointer rounded-lg py-2 focus:bg-dark-500 focus:text-white [@media(pointer:coarse)]:py-3">
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {canRun && canEdit && <RunButton runner={runner} />}
-          {isOwner && canEdit && (
-            <QuestionPicker
-              hasWork={() => Boolean(editor.current!.state.doc.length || runner.tests.length || runner.hidden.length)}
-              onPick={putQuestion}
-            />
-          )}
-          {canEdit && <SuggestButton getSelected={() => selected().code} onSuggest={suggestEdit} onDone={() => editor.current?.focus()} />}
-          {canUseAi && (
+          <Button
+            onClick={() => setDrawing(!drawing)}
+            aria-pressed={drawing}
+            className="h-8 shrink-0 gap-1.5 rounded-lg bg-dark-350 px-3 text-[13px] font-medium text-blue-100 transition-colors hover:bg-dark-500 hover:text-white aria-pressed:bg-dark-500 aria-pressed:text-white [@media(pointer:coarse)]:h-11"
+          >
+            <PenTool className="size-4" aria-hidden />
+            Whiteboard
+            {unseen && (
+              <>
+                <span className="size-2 rounded-full bg-blue-400" aria-hidden />
+                <span className="sr-only">(something new on it)</span>
+              </>
+            )}
+          </Button>
+          {/* Hidden rather than removed, so the AI assistant keeps what it was doing */}
+          <div className={drawing ? 'hidden' : 'contents'}>
+            <span className="hidden font-code text-[13px] font-medium text-blue-100 sm:block">{languages[language].file}</span>
+            <Select value={language} onValueChange={setLanguage} disabled={!canEdit}>
+              <SelectTrigger
+                aria-label="Language"
+                className="h-8 w-fit gap-1.5 rounded-lg border-none bg-dark-350 px-3 text-[13px] font-medium text-blue-100 ring-offset-dark-200 transition-colors hover:bg-dark-500 hover:text-white focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-blue-400 [@media(pointer:coarse)]:h-11"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl border-dark-500 bg-dark-350 text-blue-100 shadow-xl">
+                {Object.entries(languages).map(([id, { label }]) => (
+                  <SelectItem key={id} value={id} className="cursor-pointer rounded-lg py-2 focus:bg-dark-500 focus:text-white [@media(pointer:coarse)]:py-3">
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {canRun && canEdit && <RunButton runner={runner} />}
+            {isOwner && canEdit && (
+              <QuestionPicker
+                hasWork={() => Boolean(editor.current!.state.doc.length || runner.tests.length || runner.hidden.length)}
+                onPick={putQuestion}
+              />
+            )}
+            {canEdit && <SuggestButton getSelected={() => selected().code} onSuggest={suggestEdit} onDone={() => editor.current?.focus()} />}
+            {canUseAi && (
+              <AiAssistant
+                roomId={roomId}
+                doc={connection.doc}
+                getPass={getPass}
+                me={me}
+                isOwner={isOwner}
+                forEveryone={aiForEveryone}
+                onForEveryone={setAiForEveryone}
+                language={language}
+                latestRun={runner.latest}
+                getTarget={aiTarget}
+                onApply={applyAi}
+                onSuggest={suggestAi}
+                onAddTests={isOwner ? addAiTests : undefined}
+              />
+            )}
+            <SuggestionsButton {...list} />
+          </div>
+          {drawing && canUseAi && (
             <AiAssistant
+              board
               roomId={roomId}
               doc={connection.doc}
               getPass={getPass}
@@ -263,14 +312,10 @@ export default function CodeEditor({ roomId, connection, state, host, getPass, a
               forEveryone={aiForEveryone}
               onForEveryone={setAiForEveryone}
               language={language}
-              latestRun={runner.latest}
-              getTarget={aiTarget}
-              onApply={applyAi}
-              onSuggest={suggestAi}
-              onAddTests={isOwner ? addAiTests : undefined}
+              getTarget={() => ({ from: 0, to: 0, code: describeBoard(sharedElements(connection.doc)), wholeFile: true })}
+              onApply={() => undefined} // a review changes nothing
             />
           )}
-          <SuggestionsButton {...list} />
           {aiEnabled && aiForEveryone && (
             <Hint label="Everyone here can use the AI assistant. Each use is recorded for the host and the replay.">
               <p role="note" tabIndex={0} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-blue-400/40 px-3 text-[13px] font-medium text-blue-100 [@media(pointer:coarse)]:h-11">
@@ -300,9 +345,16 @@ export default function CodeEditor({ roomId, connection, state, host, getPass, a
         </ul>
       </div>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
+        {/* Over the code, which stays as it was underneath */}
+        {drawing && (
+          <div className="absolute inset-0 z-10">
+            <DrawingBoard doc={connection.doc} presence={connection.presence} host={host} canEdit={canEdit} />
+          </div>
+        )}
         <div
           ref={holder}
+          inert={drawing}
           className={cn(
             'min-w-0 flex-1 [--code-gutter:60px] [--code-line:24px] [--code-size:14px]',
             'max-[860px]:[--code-gutter:46px] max-[860px]:[--code-line:25px] max-[860px]:[--code-size:16px]',
@@ -314,7 +366,7 @@ export default function CodeEditor({ roomId, connection, state, host, getPass, a
           </aside>
         )}
       </div>
-      {canRun && <RunPanel runner={runner} nameOf={nameOf} />}
+      {canRun && !drawing && <RunPanel runner={runner} nameOf={nameOf} />}
       <p id="code-keys" className="sr-only">
         Tab indents the code. To leave the editor with the keyboard, press Escape and then Tab.
       </p>

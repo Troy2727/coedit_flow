@@ -1,0 +1,94 @@
+/* Keeps the board's maker's name and links out of the app. The license file stays in node_modules. */
+.excalidraw .HelpDialog__header,
+.excalidraw .library-menu-control-buttons a,
+/* The Library panel holds only our shapes: no public section, and no loading or saving files */
+.excalidraw .library-menu-dropdown-container,
+.excalidraw .sidebar-tab-trigger[id$='-trigger-search'],
+.excalidraw .library-menu-items-container__header--excal,
+.excalidraw .library-menu-items-container__header--excal ~ div,
+/* Web embed, which isn't shared, and "Mermaid to Excalidraw" */
+/* The frame tool, which a short interview doesn't need */
+.excalidraw [data-testid='toolbar-frame'],
+.excalidraw [data-testid='wrapSelectionInFrame'],
+.excalidraw [data-testid='toolbar-embeddable'] {
+  display: none !important;
+}
+/* The heading left over above the hidden entry */
+.excalidraw .App-toolbar__extra-tools-dropdown div[style*='font-weight'] {
+  display: none !important;
+}
+
+/* The app's own navy in place of Excalidraw's grey and purple */
+.excalidraw.excalidraw {
+  background: #f5f8ff;
+  --color-primary: #3371ff;
+  --color-primary-darker: #2560e6;
+  --color-primary-darkest: #1d4fc4;
+}
+.excalidraw.excalidraw.theme--dark {
+  background: #0b1527;
+  --default-bg-color: #0b1527;
+  --island-bg-color: #12213b;
+  --sidebar-bg-color: #0f1c34;
+  --popup-bg-color: #12213b;
+  --popup-secondary-bg-color: #12213b;
+  --popup-text-color: #e3e9f8;
+  --button-gray-1: #12213b;
+  --button-gray-2: #27344d;
+  --button-gray-3: #2e3d5b;
+  --input-hover-bg-color: #12213b;
+  --select-highlight-color: #7ea2ff;
+  --input-bg-color: #0f1c34;
+  --default-border-color: #27344d;
+  --color-surface-lowest: #0b1527;
+  --color-surface-low: #12213b;
+  --color-surface-mid: #0f1c34;
+  --color-surface-high: #27344d;
+  --color-surface-primary-container: #2e3d5b;
+  --color-primary: #7ea2ff;
+  --color-primary-darker: #9ab6ff;
+  --color-primary-darkest: #b4c6ee;
+  --color-primary-light: #2e3d5b;
+}
+
+/* A faint dot grid; DrawingBoard keeps it in step with the drawing */
+.board-dots .excalidraw.excalidraw {
+  background-image: radial-gradient(circle, #c3cde4 1px, transparent 1px);
+  background-size: var(--dot-gap, 24px) var(--dot-gap, 24px);
+  background-position: var(--dot-at, 0 0);
+}
+.board-dots .excalidraw.excalidraw.theme--dark {
+  background-image: radial-gradient(circle, #24344f 1px, transparent 1px);
+}
+
+/* Excalidraw's hints and start screen are a faint grey, hard to read on navy */
+.excalidraw.excalidraw.theme--dark .welcome-screen-center,
+.excalidraw.excalidraw.theme--dark .welcome-screen-center *,
+.excalidraw.excalidraw.theme--dark [class*='welcome-screen-decor'],
+.excalidraw.excalidraw.theme--dark .HintViewer {
+  color: #c9d4ee;
+}
+
+/* The shapes in the Library panel sit on navy, like the cards on the board */
+.excalidraw.excalidraw.theme--dark .library-unit {
+  background: #1f2b42;
+  border-color: #3d4d73;
+}
+
+/* Two to a row, so that each shape's name and icon can be read */
+.excalidraw.excalidraw .library-menu-items-container__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.excalidraw.excalidraw .library-unit,
+.excalidraw.excalidraw .library-unit__dragger,
+.excalidraw.excalidraw .library-unit__dragger > svg {
+  width: 100%;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: 3 / 2;
+}
+
+.excalidraw.excalidraw .library-unit__dragger {
+  position: relative;
+}

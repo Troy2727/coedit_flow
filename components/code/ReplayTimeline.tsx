@@ -175,7 +175,7 @@ function drawBars(canvas: HTMLCanvasElement, { people, frames }: Replay, places:
   const typed = people.map(() => new Array<number>(count).fill(0));
   for (let i = 1; i < frames.length; i++) {
     const bar = Math.min(Math.floor(places[i] / step), count - 1);
-    typed[frames[i].person][bar] += Math.min(frames[i].size, 6); // or one big block would make all typing look tiny
+    typed[frames[i].person][bar] += Math.min(frames[i].size || Number(frames[i].drew), 6); // or one big block would make all typing look tiny
   }
   // Each bar takes a little from its neighbors, so that it looks like one flow
   const smooth = typed.map((bars) => bars.map((n, i) => n / 2 + (bars[i - 1] ?? 0) / 4 + (bars[i + 1] ?? 0) / 4));

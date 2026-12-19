@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Segmented } from '@/components/ui/segmented';
 import { placeOf, type Replay, translate } from '@/lib/replay';
@@ -9,6 +10,9 @@ import ReplayControls from './ReplayControls';
 import { Moments, People } from './ReplaySidebar';
 import ReplayTimeline from './ReplayTimeline';
 import { useKeys } from './useKeys';
+
+// Excalidraw is large and needs a browser, so it only loads for sessions that used it
+const ReplayBoard = dynamic(() => import('./ReplayBoard'), { ssr: false });
 
 /** Plays a session back: the code, who wrote it, and a timeline to move through it. Three parts of the page's grid. */
 export default function ReplayPlayer({ replay, startsPlaying }: { replay: Replay; startsPlaying: boolean }) {
@@ -22,10 +26,14 @@ export default function ReplayPlayer({ replay, startsPlaying }: { replay: Replay
   const [byAuthor, setByAuthor] = useState(false);
   const [solo, setSolo] = useState<number | null>(null);
   const [following, setFollowing] = useState(true);
+  // Code or whiteboard: whichever was being worked on, until the viewer picks one
+  const [picked, setPicked] = useState<'code' | 'board'>();
+  const hasBoard = useMemo(() => frames.some((frame) => frame.drew), [frames]);
 
   const index = Math.min(placeOf(times, time), frames.length - 1);
   const momentTimes = useMemo(() => moments.map(({ at }) => at), [moments]);
   const moment = time < momentTimes[0] ? -1 : placeOf(momentTimes, time);
+  const view = picked ?? (frames[index].drew ? 'board' : 'code');
 
   useEffect(() => {
     if (!playing || dragging) return;
@@ -81,16 +89,37 @@ export default function ReplayPlayer({ replay, startsPlaying }: { replay: Replay
     <>
       <section aria-label="Code" className="relative flex min-h-0 flex-col overflow-hidden bg-dark-200 min-[861px]:rounded-r-[14px]">
         <div className="flex items-center justify-between gap-3 py-2 pl-4 pr-3 sm:pl-5 [@media(max-height:500px)]:py-1">
-          <span className="truncate font-code text-[13px] font-medium text-blue-100">{languages[asLanguage(replay.language)].file}</span>
-          <Segmented
-            label="Color the code by"
-            options={[{ value: 'code', label: 'Syntax' }, { value: 'author', label: 'Who wrote it' }]}
-            value={byAuthor ? 'author' : 'code'}
-            onChange={(value) => setByAuthor(value === 'author')}
-          />
+          <span className="truncate font-code text-[13px] font-medium text-blue-100">
+            {view === 'board' ? 'Whiteboard' : languages[asLanguage(replay.language)].file}
+          </span>
+          <div className="flex items-center gap-2">
+            {hasBoard && (
+              <Segmented
+                label="Show"
+                options={[{ value: 'code', label: 'Code' }, { value: 'board', label: 'Board' }]}
+                value={view}
+                onChange={setPicked}
+              />
+            )}
+            {view === 'code' && (
+              <Segmented
+                label="Color the code by"
+                options={[{ value: 'code', label: 'Syntax' }, { value: 'author', label: 'Who wrote it' }]}
+                value={byAuthor ? 'author' : 'code'}
+                onChange={(value) => setByAuthor(value === 'author')}
+              />
+            )}
+          </div>
         </div>
-        <ReplayCode replay={replay} index={index} byAuthor={byAuthor} solo={solo} following={following} dragging={dragging} onScrollAway={stopFollowing} />
-        {playing && !following && (
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <ReplayCode replay={replay} index={index} byAuthor={byAuthor} solo={solo} following={following} dragging={dragging} onScrollAway={stopFollowing} />
+          {view === 'board' && (
+            <div className="absolute inset-0 z-10">
+              <ReplayBoard elements={frames[index].board} />
+            </div>
+          )}
+        </div>
+        {view === 'code' && playing && !following && (
           <button
             type="button"
             onClick={() => setFollowing(true)}
