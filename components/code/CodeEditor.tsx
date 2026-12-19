@@ -335,7 +335,7 @@ export default function CodeEditor({ roomId, connection, state, host, getPass, a
                   onClick={() => goTo(person)}
                   className="flex h-8 items-center gap-2 whitespace-nowrap rounded-full bg-dark-350 pl-1 pr-3 text-[13px] font-medium text-white transition-colors hover:bg-dark-500 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-400 [@media(pointer:coarse)]:h-11"
                 >
-                  <Avatar color={person.color} photo={person.id === host.id ? host.photo : undefined} />
+                  <Avatar color={person.color} photo={person.id === host.id ? host.photo : undefined} className="size-7" />
                   {person.name}
                   {person.id === me && ' (you)'}
                 </button>
