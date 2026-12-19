@@ -56,6 +56,8 @@ type Props = {
   onSuggest?: (target: AiTarget, code: string) => string | undefined;
   /** Only the host can add tests. */
   onAddTests?: (tests: { call: string; expected: string }[]) => Promise<boolean | undefined>;
+  /** Over the whiteboard: it reviews the drawing, and `getTarget` gives the drawing in words. */
+  board?: boolean;
 };
 
 type State =
@@ -85,9 +87,12 @@ const primary = 'bg-transparent bg-gradient-to-r from-violet-600 to-indigo-600 p
 const secondary = 'bg-transparent px-4 text-violet-100 hover:bg-violet-500/15';
 const codeBox = 'max-h-48 overflow-auto whitespace-pre px-2 py-1.5 font-code text-xs leading-5 [font-variant-ligatures:none] [scrollbar-color:#2E3D5B_transparent] [scrollbar-width:thin]';
 
-/** "AI" in the code toolbar: explain, fix, improve, comment or test the code, or ask about it. Code answers are shown before they go in. */
+/**
+ * "AI" in the code toolbar: explain, fix, improve, comment or test the code, or ask about it. Code answers are
+ * shown before they go in. Over the whiteboard it is "AI review", which reviews the design.
+ */
 export default function AiAssistant(props: Props) {
-  const { roomId, doc, getPass, me, isOwner, forEveryone, language, latestRun, getTarget } = props;
+  const { roomId, doc, getPass, me, isOwner, forEveryone, language, latestRun, getTarget, board = false } = props;
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<State>({ step: 'menu' });
   const [question, setQuestion] = useState('');
@@ -103,7 +108,7 @@ export default function AiAssistant(props: Props) {
     if (next) setTarget(getTarget());
   }
 
-  async function run(action: CodeAiAction) {
+  async function run(action: CodeAiAction, asked = action === 'ask' ? question : undefined) {
     if (!target) return;
     const controller = new AbortController();
     request.current = controller;
@@ -121,7 +126,7 @@ export default function AiAssistant(props: Props) {
           language,
           code: target.code,
           wholeFile: target.wholeFile,
-          question: action === 'ask' ? question : undefined,
+          question: asked,
           runOutput: latestRun && (action === 'fix' || action === 'explain' || action === 'ask') ? runText(latestRun) : undefined,
         }),
         signal: controller.signal,
@@ -130,7 +135,7 @@ export default function AiAssistant(props: Props) {
       if (controller.signal.aborted) return;
       if (!response.ok) return fail(text.trim() || 'The AI assistant is not available right now. Try again later.');
       // Saved next to the code, so the host sees it now and the replay keeps it
-      addAlert(doc, { by: me, kind: 'ai', action, ...(action === 'ask' && { question }) });
+      addAlert(doc, { by: me, kind: 'ai', action, ...(asked && { question: asked }) });
       setState({ step: 'answer', action, target, text });
     } catch {
       fail('Could not reach the AI assistant. Check your connection and try again.');
@@ -139,7 +144,7 @@ export default function AiAssistant(props: Props) {
 
   function close() {
     toggle(false);
-    if (state.step === 'answer' && state.action === 'ask') setQuestion('');
+    if (state.step === 'answer' && (state.action === 'ask' || state.action === 'design')) setQuestion('');
   }
 
   function finish(problem: string | undefined) {
@@ -160,9 +165,9 @@ export default function AiAssistant(props: Props) {
 
   return (
     <Popover open={open} onOpenChange={toggle}>
-      <Hint label="AI assistant">
+      <Hint label={board ? 'AI design review' : 'AI assistant'}>
         <PopoverTrigger
-          aria-label="AI assistant"
+          aria-label={board ? 'AI design review' : 'AI assistant'}
           className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm transition-[filter] hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 [@media(pointer:coarse)]:h-11"
         >
           {/* The same colored sparkles and label as the documents' AI button */}
@@ -174,13 +179,13 @@ export default function AiAssistant(props: Props) {
             </linearGradient>
           </svg>
           <Sparkles className="size-5" stroke={`url(#${gradientId})`} aria-hidden />
-          <span className="bg-gradient-to-br from-violet-400 via-fuchsia-300 to-cyan-300 bg-clip-text font-medium text-transparent max-[860px]:hidden">AI</span>
+          <span className="bg-gradient-to-br from-violet-400 via-fuchsia-300 to-cyan-300 bg-clip-text font-medium text-transparent max-[860px]:hidden">{board ? 'AI review' : 'AI'}</span>
         </PopoverTrigger>
       </Hint>
       <PopoverContent
         align="start"
         collisionPadding={12}
-        aria-label="AI assistant"
+        aria-label={board ? 'AI design review' : 'AI assistant'}
         className={`${panel} flex max-h-[min(640px,80dvh)] w-[min(520px,calc(100vw-32px))] flex-col gap-3 overflow-y-auto`}
         // Keep the code's selection in view instead of jumping into the panel
         onOpenAutoFocus={(event) => event.preventDefault()}
@@ -196,39 +201,52 @@ export default function AiAssistant(props: Props) {
         )}
 
         {!target?.code.trim() ? (
-          <p className="text-[13px] text-violet-100">Write some code first, then ask the assistant about it.</p>
+          <p className="text-[13px] text-violet-100">
+            {board ? 'Draw something first, with a name in each shape. Then ask for a review.' : 'Write some code first, then ask the assistant about it.'}
+          </p>
         ) : tooLong ? (
           <p role="alert" className="text-[13px] text-red-400">
-            That is too much code. Select at most {MAX_AI_CODE.toLocaleString('en-US')} characters at a time.
+            {board ? 'That design is too big to review.' : `That is too much code. Select at most ${MAX_AI_CODE.toLocaleString('en-US')} characters at a time.`}
           </p>
         ) : state.step === 'menu' ? (
           <>
-            <p className="text-[13px] text-violet-100">
-              {target.wholeFile ? 'Nothing is selected, so the assistant works on the whole file' : `Works on the selected code (${lines} ${lines === 1 ? 'line' : 'lines'})`}.
-              {' '}Code answers are shown before they change anything.
-            </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {(['explain', 'fix', 'improve', 'comment', 'tests'] as const).map((action) => (
-                <button key={action} type="button" className={`${actionButton} ${tint[action]}`} onClick={() => run(action)}>
-                  {codeAiLabels[action]}
+            {board ? (
+              <>
+                <p className="text-[13px] text-violet-100">Reads the names in your shapes and what the arrows connect. Nothing on the board changes.</p>
+                <button type="button" className={`${actionButton} ${violet}`} onClick={() => run('design')}>
+                  {codeAiLabels.design}
                 </button>
-              ))}
-            </div>
+              </>
+            ) : (
+              <>
+                <p className="text-[13px] text-violet-100">
+                  {target.wholeFile ? 'Nothing is selected, so the assistant works on the whole file' : `Works on the selected code (${lines} ${lines === 1 ? 'line' : 'lines'})`}.
+                  {' '}Code answers are shown before they change anything.
+                </p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {(['explain', 'fix', 'improve', 'comment', 'tests'] as const).map((action) => (
+                    <button key={action} type="button" className={`${actionButton} ${tint[action]}`} onClick={() => run(action)}>
+                      {codeAiLabels[action]}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             <form
               className="flex flex-col gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (question.trim()) void run('ask');
+                if (question.trim()) void run(board ? 'design' : 'ask', question);
               }}
             >
-              <label htmlFor="ai-question" className="text-[13px] font-medium">Ask about this code</label>
+              <label htmlFor={board ? 'ai-design-question' : 'ai-question'} className="text-[13px] font-medium">{board ? 'Ask about this design' : 'Ask about this code'}</label>
               <div className="flex gap-2">
                 <input
-                  id="ai-question"
+                  id={board ? 'ai-design-question' : 'ai-question'}
                   value={question}
                   onChange={(event) => setQuestion(event.target.value)}
                   maxLength={MAX_AI_QUESTION}
-                  placeholder="Why is this slow?"
+                  placeholder={board ? 'Where will it break first?' : 'Why is this slow?'}
                   className="h-9 min-w-0 flex-1 rounded-lg border border-violet-400/25 bg-violet-500/[0.07] px-3 text-[13px] text-white outline-none placeholder:text-violet-200/50 focus:border-violet-400 [@media(pointer:coarse)]:text-base"
                 />
                 <Button type="submit" disabled={!question.trim()} className={`h-9 ${primary}`}>Ask</Button>

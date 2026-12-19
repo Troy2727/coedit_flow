@@ -36,8 +36,9 @@ export function readPeople(saved = ''): { faces: { name: string; color: string }
 export function previewOfReplay({ frames, people, shortTimes }: Replay): { preview: string; timeline: string; people: string } {
   const end = shortTimes[shortTimes.length - 1];
   const columns = Array.from({ length: COLUMNS }, () => people.map(() => 0));
-  frames.forEach(({ person, size }, index) => {
-    if (index > 0) columns[Math.min(COLUMNS - 1, Math.floor((shortTimes[index] / end) * COLUMNS))][person] += Math.min(size, 40);
+  frames.forEach(({ person, size, drew }, index) => {
+    // A change to the whiteboard counts as one character, so that drawing shows too
+    if (index > 0) columns[Math.min(COLUMNS - 1, Math.floor((shortTimes[index] / end) * COLUMNS))][person] += Math.min(size || Number(drew), 40);
   });
   const busiest = Math.max(1, ...columns.flat());
   const timeline = columns.map((sizes) => {

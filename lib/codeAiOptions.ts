@@ -1,6 +1,7 @@
-// What the AI coding assistant in code sessions offers. Shared by the browser and the server (see lib/codeAi.ts).
+// What the AI assistant in code sessions offers. Shared by the browser and the server (see lib/codeAi.ts).
+// 'design' is the whiteboard's: its `code` is the drawing in words (see lib/boardDescription.ts).
 
-export const CODE_AI_ACTIONS = ['explain', 'fix', 'improve', 'comment', 'tests', 'ask'] as const;
+export const CODE_AI_ACTIONS = ['explain', 'fix', 'improve', 'comment', 'tests', 'ask', 'design'] as const;
 export type CodeAiAction = (typeof CODE_AI_ACTIONS)[number];
 
 /** How each action is named on its button, and in the session's record of who used AI. */
@@ -11,6 +12,7 @@ export const codeAiLabels: Record<CodeAiAction, string> = {
   comment: 'Add comments',
   tests: 'Write tests',
   ask: 'Ask',
+  design: 'Review design',
 };
 
 /** The actions whose answer is new code, shown before and after, ready to go into the editor. */

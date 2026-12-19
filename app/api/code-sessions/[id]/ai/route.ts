@@ -18,6 +18,7 @@ const reply = (text: string, status = 200) =>
  * opens the live connection (Authorization: Bearer), so hosts, invited people and guests from a
  * join link are all checked the same way. Takes JSON { action, language, code, wholeFile?,
  * question?, runOutput? } and answers with plain text, or with a message to show when it fails.
+ * For 'design', `code` is the whiteboard in words and `question` is optional.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!aiAssistantEnabled) return reply('The AI assistant is not turned on.', 404);
@@ -39,9 +40,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!CODE_AI_ACTIONS.includes(action) || typeof language !== 'string' || !Object.hasOwn(CODE_AI_LANGUAGES, language)) {
     return reply('That request is not one the assistant understands.', 400);
   }
-  if (typeof code !== 'string' || !code.trim()) return reply('Write some code first.', 400);
+  const isDesign = action === 'design';
+  if (typeof code !== 'string' || !code.trim()) return reply(isDesign ? 'Draw something first.' : 'Write some code first.', 400);
   if (code.length > MAX_AI_CODE) {
-    return reply(`Select at most ${MAX_AI_CODE.toLocaleString('en-US')} characters of code at a time.`, 413);
+    return reply(isDesign ? 'That design is too big to review.' : `Select at most ${MAX_AI_CODE.toLocaleString('en-US')} characters of code at a time.`, 413);
   }
   if (action === 'ask' && (typeof question !== 'string' || !question.trim())) return reply('Type a question first.', 400);
   if (typeof question === 'string' && question.length > MAX_AI_QUESTION) {
@@ -60,7 +62,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         language: language as CodeAiLanguage,
         code,
         wholeFile: wholeFile === true,
-        question: action === 'ask' ? question.trim() : undefined,
+        question: (action === 'ask' || isDesign) && typeof question === 'string' ? question.trim() || undefined : undefined,
         runOutput: typeof runOutput === 'string' && runOutput.trim() ? runOutput.slice(0, MAX_AI_RUN_OUTPUT) : undefined,
       }),
     );

@@ -84,7 +84,10 @@ function cleanPresence(state: any) {
     color: brightColors.includes(color) ? color : brightColors[0],
     since: Number(since) || 0,
   };
-  return { user, cursor: state.cursor };
+  const { x, y, tool } = state.pointer ?? {};
+  const pointer =
+    Number.isFinite(x) && Number.isFinite(y) ? { x: Number(x), y: Number(y), tool: tool === 'laser' ? ('laser' as const) : ('pointer' as const) } : undefined;
+  return { user, cursor: state.cursor, pointer };
 }
 
 /**

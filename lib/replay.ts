@@ -1,10 +1,12 @@
 import { ChangeSet, Text } from '@codemirror/state';
+import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import * as Y from 'yjs';
 import { addedAlerts, type Alert, alertsIn } from './codeAlerts';
 import { codeAiLabels } from './codeAiOptions';
 import { addedRuns, runsIn, runText } from './codeRuns';
 import { fromBase64, type GetPass } from './codeConnection';
 import type { Host } from './codeSessions';
+import { drawingIn, sharedElements } from './drawing';
 import { readSuggestion, suggestionsIn } from './codeSuggestions';
 import { getCursorColor, lightColors, pickColor } from './utils';
 
@@ -31,6 +33,10 @@ export type Frame = {
   authors: Text;
   /** Where each person's last change was. Nothing for people who haven't typed yet. */
   cursors: (number | undefined)[];
+  /** The whiteboard after this change. The same list from frame to frame until someone draws again. */
+  board: readonly OrderedExcalidrawElement[];
+  /** This change was to the whiteboard, not the code. */
+  drew: boolean;
 };
 
 /** Something worth jumping to. Only those with a color get a mark on the timeline. */
@@ -93,10 +99,10 @@ export function buildReplay(changes: SavedChange[], endedAt: number, host: Host)
   const people: Person[] = [];
   const places = new Map<string, number>(); // in `people`, by id
   const frames: Frame[] = [
-    { at: 0, person: 0, follow: 0, changes: ChangeSet.empty(0), size: 0, block: 0, accepted: false, code: Text.empty, authors: Text.empty, cursors: [] },
+    { at: 0, person: 0, follow: 0, changes: ChangeSet.empty(0), size: 0, block: 0, accepted: false, code: Text.empty, authors: Text.empty, cursors: [], board: [], drew: false },
   ];
   const stops = [0];
-  const typing: { stop: number; at: number; finished: boolean }[] = []; // by person
+  const typing: { stop: number; at: number; finished: boolean; drew?: boolean }[] = []; // by person
   const suggestions = suggestionsIn(doc);
   const suggesters = new Map<string, SavedChange>(); // the change that made each suggestion, by its id
   const news: { change: SavedChange; text: string }[] = []; // about suggestions, alerts and runs
@@ -197,6 +203,8 @@ export function buildReplay(changes: SavedChange[], endedAt: number, host: Host)
       code: set.apply(before.code),
       authors: ChangeSet.of(authorEdits, before.authors.length).apply(before.authors),
       cursors,
+      board: before.board,
+      drew: false,
     });
 
     const isTyping = size <= 2 && !suggested;
@@ -204,6 +212,31 @@ export function buildReplay(changes: SavedChange[], endedAt: number, host: Host)
     const stop = last && isTyping && !last.finished && at - last.at < 700 ? last.stop : stops.length;
     stops[stop] = at;
     typing[person] = { stop, at, finished: !isTyping || /\s$/.test(added) };
+  });
+
+  // Drawing is part of the session too: each change to the whiteboard gets a frame, with the code as it was
+  drawingIn(doc).observe(() => {
+    const before = frames[frames.length - 1];
+    const person = whoIs(change);
+    if (frames.length === 1) start = change.at - LEAD_IN;
+    const at = Math.max(change.at - start, before.at + 1);
+    frames.push({
+      ...before,
+      at,
+      person,
+      follow: frames.length === 1 ? person : before.follow,
+      changes: ChangeSet.empty(before.code.length),
+      size: 0,
+      block: 0,
+      accepted: false,
+      board: sharedElements(doc),
+      drew: true,
+    });
+    // One step for a stretch of drawing, as for a word of typing
+    const last = typing[person];
+    const stop = last?.drew && at - last.at < 1000 ? last.stop : stops.length;
+    stops[stop] = at;
+    typing[person] = { stop, at, finished: true, drew: true };
   });
 
   for (change of changes) {
@@ -251,12 +284,18 @@ function afterCursor(added: string): number {
 function findMoments(people: Person[], frames: Frame[], times: number[]): Moment[] {
   const moments: Moment[] = [];
   const lastTyped: number[] = []; // by person
+  const drawers = new Set<number>();
   let togetherUntil = 0;
   for (let i = 1; i < frames.length; i++) {
     const { at, person, block, accepted } = frames[i];
     const { name, light } = people[person];
     const quiet = times[i + 1] - at;
     if (quiet > 55_000) moments.push({ at: at + 1, text: `Quiet for ${inWords(quiet)}` });
+    if (frames[i].drew) {
+      if (!drawers.has(person)) moments.push({ at, text: `${name} starts drawing`, color: light });
+      drawers.add(person);
+      continue;
+    }
     if (accepted) continue; // nobody typed this now
     if (block) {
       moments.push({ at, text: `${name} adds ${count(block, 'line')} at once`, color: light, isBlock: true });
