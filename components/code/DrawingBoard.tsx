@@ -104,6 +104,15 @@ export default function DrawingBoard({ doc, presence, host, canEdit }: { doc: Y.
     }
   }
 
+  /**
+   * The board hears Delete, undo and the other shortcuts only while it has the keyboard. A click on
+   * a button in a side panel takes it away, so it is handed back.
+   */
+  function keepKeys(target: EventTarget) {
+    if (!(target as Element).closest('aside button, aside summary')) return;
+    board.current?.querySelector<HTMLElement>('.excalidraw-container')?.focus({ preventScroll: true });
+  }
+
   /** A component in the middle of the view, or in the nearest free place around it. */
   function add(kind: ShapeKind, name: string) {
     if (!api) return;
@@ -180,7 +189,7 @@ export default function DrawingBoard({ doc, presence, host, canEdit }: { doc: Y.
   useEffect(() => () => share(), []);
 
   return (
-    <div className="flex size-full">
+    <div className="flex size-full" onClick={(event) => keepKeys(event.target)}>
       <style>{libraryIcons(theme === 'dark')}</style>
       {canEdit && <BoardPanel dark={theme === 'dark'} onAdd={add} />}
       <div ref={board} className="board-dots relative min-w-0 flex-1" onClickCapture={(event) => toolOff(event.target)}>
