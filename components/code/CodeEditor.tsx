@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cursorIndex, type CodeConnection, type CodeState, type GetPass, type Participant } from '@/lib/codeConnection';
 import { MAX_TEST_LENGTH, MAX_TESTS } from '@/lib/codeRuns';
 import type { Host } from '@/lib/codeSessions';
+import { questionCode, type Question } from '@/lib/questions';
 import { closeSuggestion, MAX_SUGGESTION, sharePlaces, suggest, suggestionsIn, type OpenSuggestion } from '@/lib/codeSuggestions';
 import { cn } from '@/lib/utils';
 import Avatar from '../Avatar';
@@ -23,6 +24,7 @@ import AiAssistant, { type AiTarget, useAiForEveryone } from './AiAssistant';
 import { editorTheme } from './editorTheme';
 import { asLanguage, languages } from './languages';
 import { liveCursors } from './liveCursors';
+import QuestionPicker from './QuestionPicker';
 import { RunButton, RunPanel, useRunner } from './RunPanel';
 import { suggestionMarks } from './suggestionMarks';
 import { SuggestButton, SuggestionList, SuggestionsButton, useSuggestions } from './Suggestions';
@@ -192,6 +194,16 @@ export default function CodeEditor({ roomId, connection, state, host, getPass, a
     return runner.saveTests([...runner.tests, ...fresh].slice(0, MAX_TESTS), runner.hidden);
   }
 
+  /** Through the editor, like typing, so everyone sees it, the replay keeps it, and undo brings the code back. */
+  function putQuestion(question: Question) {
+    const view = editor.current!;
+    history.current?.stopCapturing();
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: questionCode(question, language) } });
+    history.current?.stopCapturing();
+    const tests = question.tests[language].map(([call, expected]) => ({ id: nanoid(10), call, expected }));
+    void runner.saveTests(tests, []).then((saved) => saved || toast('The old hidden tests could not be cleared.'));
+  }
+
   const canUseAi = aiEnabled && canEdit && (isOwner || aiForEveryone);
 
   const list = {
@@ -234,6 +246,12 @@ export default function CodeEditor({ roomId, connection, state, host, getPass, a
             </SelectContent>
           </Select>
           {canRun && canEdit && <RunButton runner={runner} />}
+          {isOwner && canEdit && (
+            <QuestionPicker
+              hasWork={() => Boolean(editor.current!.state.doc.length || runner.tests.length || runner.hidden.length)}
+              onPick={putQuestion}
+            />
+          )}
           {canEdit && <SuggestButton getSelected={() => selected().code} onSuggest={suggestEdit} onDone={() => editor.current?.focus()} />}
           {canUseAi && (
             <AiAssistant

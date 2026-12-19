@@ -593,3 +593,20 @@ test('Go runs too, with tests, errors and the 5-second stop', async ({ page }) =
   await page.getByRole('button', { name: 'Run' }).click();
   await expect(output.getByText('back', { exact: true })).toBeVisible({ timeout: 60_000 });
 });
+
+test('only the host can put a ready-made question in the session', async ({ page, browser }) => {
+  await startSession(page);
+  const guest = await openAsGuest(browser, await getJoinLink(page));
+  await join(guest, 'Theo');
+  await expect(guest.getByRole('button', { name: 'Questions' })).toHaveCount(0);
+  await editor(page).pressSequentially('draft');
+
+  // There is code already, so it asks before replacing it
+  await page.getByRole('button', { name: 'Questions' }).click();
+  await page.getByRole('button', { name: 'Use Two Sum' }).click();
+  expect(await codeOn(page)).toBe('draft');
+  await page.getByRole('button', { name: 'Replace with Two Sum' }).click();
+
+  await expect.poll(() => codeOn(guest)).toContain('function twoSum(');
+  await expect(guest.getByRole('region', { name: 'Output' })).toContainText('twoSum([3, 3], 6)');
+});
