@@ -4,7 +4,7 @@ import type { Language } from '@/components/code/languages';
 export type Question = {
   id: string;
   title: string;
-  level: 'Easy' | 'Medium';
+  level: 'Easy' | 'Medium' | 'Hard';
   /** What the candidate reads, as comment lines at the top of the code. */
   task: string[];
   /** Only shown in the host's picker. */
@@ -117,6 +117,48 @@ export const questions: Question[] = [
       ...script([['mergeTimes([[8, 10], [1, 3], [2, 6]])', '[[1, 6], [8, 10]]'], ['mergeTimes([[1, 4], [4, 5]])', '[[1, 5]]'], ['mergeTimes([[1, 9], [2, 3]])', '[[1, 9]]']]),
       python: [['merge_times([[8, 10], [1, 3], [2, 6]])', '[[1, 6], [8, 10]]'], ['merge_times([[1, 4], [4, 5]])', '[[1, 5]]'], ['merge_times([[1, 9], [2, 3]])', '[[1, 9]]']],
       go: [['mergeTimes([][]int{{8, 10}, {1, 3}, {2, 6}})', '[][]int{{1, 6}, {8, 10}}'], ['mergeTimes([][]int{{1, 4}, {4, 5}})', '[][]int{{1, 5}}'], ['mergeTimes([][]int{{1, 9}, {2, 3}})', '[][]int{{1, 9}}']],
+    },
+  },
+  {
+    id: 'rain-water',
+    title: 'Trapped rain water',
+    level: 'Hard',
+    task: [
+      'Each number is the height of a wall of width 1, side by side.',
+      'Return how much water stays between the walls after rain.',
+    ],
+    approach: 'Move in from both ends, always from the lower side, keeping the tallest wall seen on each. O(n) time, O(1) space.',
+    starter: {
+      typescript: 'function trappedWater(heights: number[]): number {\n  return 0;\n}\n',
+      javascript: 'function trappedWater(heights) {\n  return 0;\n}\n',
+      python: 'def trapped_water(heights):\n    return 0\n',
+      go: 'func trappedWater(heights []int) int {\n\treturn 0\n}\n',
+    },
+    tests: {
+      ...script([['trappedWater([0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1])', '6'], ['trappedWater([4, 2, 0, 3, 2, 5])', '9'], ['trappedWater([3, 2, 1])', '0']]),
+      python: [['trapped_water([0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1])', '6'], ['trapped_water([4, 2, 0, 3, 2, 5])', '9'], ['trapped_water([3, 2, 1])', '0']],
+      go: [['trappedWater([]int{0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1})', '6'], ['trappedWater([]int{4, 2, 0, 3, 2, 5})', '9'], ['trappedWater([]int{3, 2, 1})', '0']],
+    },
+  },
+  {
+    id: 'smallest-window',
+    title: 'Smallest window with every letter',
+    level: 'Hard',
+    task: [
+      'Return the shortest part of text that holds every letter of wanted,',
+      'repeats included. On a tie, the first one. If there is none, "".',
+    ],
+    approach: 'Count what is still missing, grow the window to the right, then shrink it from the left while nothing is missing. O(n).',
+    starter: {
+      typescript: "function smallestWindow(text: string, wanted: string): string {\n  return '';\n}\n",
+      javascript: "function smallestWindow(text, wanted) {\n  return '';\n}\n",
+      python: "def smallest_window(text, wanted):\n    return ''\n",
+      go: 'func smallestWindow(text string, wanted string) string {\n\treturn ""\n}\n',
+    },
+    tests: {
+      ...script([["smallestWindow('ADOBECODEBANC', 'ABC')", "'BANC'"], ["smallestWindow('xayybaax', 'aab')", "'baa'"], ["smallestWindow('a', 'aa')", "''"]]),
+      python: [["smallest_window('ADOBECODEBANC', 'ABC')", "'BANC'"], ["smallest_window('xayybaax', 'aab')", "'baa'"], ["smallest_window('a', 'aa')", "''"]],
+      go: [['smallestWindow("ADOBECODEBANC", "ABC")', '"BANC"'], ['smallestWindow("xayybaax", "aab")', '"baa"'], ['smallestWindow("a", "aa")', '""']],
     },
   },
 ];
