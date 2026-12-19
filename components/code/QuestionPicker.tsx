@@ -54,7 +54,7 @@ export default function QuestionPicker({ hasWork, onPick }: Props) {
                   <p role="alert" className="mt-1 text-xs text-amber-400">This replaces the code and tests that are there now.</p>
                 )}
               </div>
-              <Button onClick={() => pick(question)} aria-label={`${asking === question.id ? 'Replace with' : 'Use'} ${question.title}`} className="card-glow gradient-blue h-9 shrink-0 px-4">
+              <Button onClick={() => pick(question)} aria-label={`${asking === question.id ? 'Replace with' : 'Use'} ${question.title}`} className="gradient-blue h-9 shrink-0 px-4 transition hover:drop-shadow-[0_0_7px_rgba(61,139,255,0.8)] focus-visible:drop-shadow-[0_0_7px_rgba(61,139,255,0.8)]">
                 {asking === question.id ? 'Replace' : 'Use'}
               </Button>
             </li>
