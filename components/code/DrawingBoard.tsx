@@ -93,6 +93,17 @@ export default function DrawingBoard({ doc, presence, host, canEdit }: { doc: Y.
     api.scrollToContent(added, { fitToViewport: true, viewportZoomFactor: 0.95, minZoom: 0.85, maxZoom: 1 });
   }
 
+  /** Excalidraw's tool buttons only turn a tool on. Clicked again, they now go back to the normal pointer. */
+  function toolOff(target: EventTarget) {
+    const button = (target as Element).closest('[data-testid^="toolbar-"]');
+    const tool = button?.getAttribute('data-testid')?.slice('toolbar-'.length);
+    const active = api?.getAppState().activeTool.type;
+    // The laser has two buttons, one of them named apart. Asked before Excalidraw handles the click, and undone after it has.
+    if (tool && active !== 'selection' && active === (tool === 'LaserPointer' ? 'laser' : tool)) {
+      setTimeout(() => api?.setActiveTool({ type: 'selection' }));
+    }
+  }
+
   /** A component in the middle of the view, or in the nearest free place around it. */
   function add(kind: ShapeKind, name: string) {
     if (!api) return;
@@ -172,7 +183,7 @@ export default function DrawingBoard({ doc, presence, host, canEdit }: { doc: Y.
     <div className="flex size-full">
       <style>{libraryIcons(theme === 'dark')}</style>
       {canEdit && <BoardPanel dark={theme === 'dark'} onAdd={add} />}
-      <div ref={board} className="board-dots relative min-w-0 flex-1">
+      <div ref={board} className="board-dots relative min-w-0 flex-1" onClickCapture={(event) => toolOff(event.target)}>
         <Excalidraw
           excalidrawAPI={setApi}
           // The board's color comes from DrawingBoard.css, so that it matches the app
