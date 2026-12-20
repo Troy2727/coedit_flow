@@ -1,7 +1,7 @@
 'use client';
 
-import { Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
+import './ThemeSwitch.css';
 
 const KEY = 'whiteboard-theme';
 
@@ -27,20 +27,26 @@ export function useBoardTheme() {
   return [theme, toggle] as const;
 }
 
+/** The delay and the time of one turn, in seconds, of each swirl behind the switch. */
+const SWIRLS = [[0, 25], [0.15, 15.9], [0.53, 26.4], [0.45, 17.8], [1.6, 19.2], [1.6, 29.2], [1.6, 20.2]];
+
+/** A switch between the dark board and the light one. */
 export function ThemeButton({ theme, onToggle }: { theme: 'light' | 'dark'; onToggle: () => void }) {
-  const label = theme === 'dark' ? 'Light mode' : 'Dark mode';
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={label}
-      title={label}
-      className={`pointer-events-auto flex size-9 shrink-0 items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 ${
-        theme === 'dark' ? 'bg-[#232329] text-[#e3e3e8] hover:bg-[#2e2e36]' : 'bg-[#ececf4] text-[#1b1b1f] hover:bg-[#e3e2fe]'
-      }`}
-    >
-      {theme === 'dark' ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
-    </button>
+    <label className="theme-switch" title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
+      <input type="checkbox" role="switch" aria-label="Light mode" checked={theme === 'light'} onChange={onToggle} />
+      <span className="light" />
+      {SWIRLS.map(([delay, turn]) => (
+        <span key={turn} className="gradient-layer" style={{ animationDelay: `${delay}s`, animationDuration: `${turn}s` }} />
+      ))}
+      <span className="gradient-btn">
+        <span className="toggle-knob" />
+      </span>
+      <span className="text-overlay" aria-hidden>
+        <span className="toggle-off">DARK</span>
+        <span className="toggle-on">LIGHT</span>
+      </span>
+    </label>
   );
 }
 
