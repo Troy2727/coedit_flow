@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- README screenshot animation (HyperFrames). Render from docs/: npx hyperframes@0.8.166 render . -c diagrams/screens/whiteboard.html -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1600, height=1150" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../diagram.css" />
+  </head>
+  <body>
+    <div id="whiteboard" data-composition-id="main" data-start="0" data-duration="8" data-width="1600" data-height="1150">
+      <script src="../diagram.js"></script>
+      <script>
+        window.__timelines["main"] = LiveDocsDiagram.screen(document.getElementById("whiteboard"), "Design a system together", {
+            "src": "../../images/whiteboard.png",
+            "alt": "The whiteboard of a LiveDocs code session: a URL shortener drawn as connected components, the component list on the left, the problem and its requirements on the right, and another person's pointer",
+            "callouts": [
+              { "x": 6, "y": 60, "w": 250, "h": 790, "label": "add components", "lx": 290, "ly": 200, "at": 1.5 },
+              { "x": 336, "y": 274, "w": 924, "h": 540, "label": "connect them with arrows", "lx": 300, "ly": 850, "at": 2.1 },
+              { "x": 152, "y": 10, "w": 104, "h": 40, "label": "AI review of the design", "lx": 290, "ly": 100, "at": 2.7 },
+              { "x": 1340, "y": 66, "w": 254, "h": 850, "label": "the problem's requirements", "lx": 1010, "ly": 200, "at": 3.3 },
+              { "x": 1036, "y": 870, "w": 62, "h": 40, "label": "everyone's pointer", "lx": 760, "ly": 920, "at": 3.9 },
+              { "x": 1132, "y": 70, "w": 104, "h": 48, "label": "dark or light", "lx": 900, "ly": 130, "at": 4.5 }
+            ]
+          });
+      </script>
+    </div>
+  </body>
+</html>
