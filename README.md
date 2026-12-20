@@ -88,6 +88,7 @@
 - Write JavaScript, TypeScript, Python, or Go together, with live cursors and syntax colors. Click a person to jump to their cursor
 - Suggest a change to the code: everyone sees it in red and green, and the host accepts or rejects it
 - **Run** the code in any of the four languages and see what it prints. The host adds **tests** (a call and what it should give), and each one shows **Passed**, **Failed** with what the code gave, or **Not run**. Hidden tests are seen only by the host
+- **Design a system together on the Whiteboard:** component cards, starter diagrams and practice problems with requirements, everyone's pointer, an **AI review** of the design, and the drawing in the replay
 - The host can keep private notes, and is told when a guest pastes code or leaves the page
 - Keep typing when the connection drops; your changes are sent when it comes back
 - When the host ends the session, the code is locked and everyone gets the **replay**: watch the code being written at 1× to 8×, with the quiet time skipped
@@ -162,6 +163,16 @@
 <p align="center">
   <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/run-tests.gif" title="Open this image full size">
     <img src="docs/diagrams/renders/run-tests.gif" alt="A LiveDocs code session after Run: what the code printed, and three tests marked Passed, Passed and Failed, with what the code gave" width="100%" />
+  </a>
+  <br />
+  <sub>Click the image to see it full size.</sub>
+</p>
+
+**Whiteboard: design a system together, with the problem and its requirements beside it**
+
+<p align="center">
+  <a href="https://github.com/Troy2727/coedit_flow/blob/main/docs/diagrams/renders/whiteboard.gif" title="Open this image full size">
+    <img src="docs/diagrams/renders/whiteboard.gif" alt="The whiteboard of a LiveDocs code session: a URL shortener drawn as cards for client, CDN, load balancer, API server, monitoring, cache, database, message queue and worker, a list of components on the left, the problem's requirements on the right, and another person's pointer" width="100%" />
   </a>
   <br />
   <sub>Click the image to see it full size.</sub>
